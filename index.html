@@ -5,25 +5,87 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>College-town home sales: report</title>
   <link rel="icon" href="data:,">
+  <script>
+    // Set the theme before the page paints, so there is no flash of the wrong mode.
+    // A saved choice wins; otherwise follow the device setting.
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem("theme"); } catch (e) { /* storage blocked */ }
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
   <style>
-    /* Site palette: three colors only. */
+    /* Site palette: three colors only. Light and dark modes use the same three colors,
+       swapped, so every pair of text and background keeps strong contrast. */
     :root {
-      --grey: #575655;
-      --stone: #414040;
-      --bone: #fffbea;
+      /* Light: bone page, stone text, grey for lines and secondary text. */
+      --page: #fffbea;
+      --ink: #414040;
+      --muted: #575655;
+      --surface: #fffbea;
+      --line: #575655;
+      --hero-bg: #414040;
+      --hero-ink: #fffbea;
+      --th-bg: #414040;
+      --th-ink: #fffbea;
+      --bar: #575655;
+      --bar-mean: #414040;
+      --bar-median-fill: #fffbea;
+      --bar-median-edge: #414040;
+      --toggle-bg: #fffbea;
+      --toggle-ink: #414040;
+      --shadow: rgba(65, 64, 64, 0.15);
     }
+    :root[data-theme="dark"] {
+      /* Dark: stone page, bone text, grey cards. */
+      --page: #414040;
+      --ink: #fffbea;
+      --muted: #fffbea;
+      --surface: #575655;
+      --line: rgba(255, 251, 234, 0.45);
+      --hero-bg: #575655;
+      --hero-ink: #fffbea;
+      --th-bg: #414040;
+      --th-ink: #fffbea;
+      --bar: #fffbea;
+      --bar-mean: #fffbea;
+      --bar-median-fill: #575655;
+      --bar-median-edge: #fffbea;
+      --toggle-bg: #575655;
+      --toggle-ink: #fffbea;
+      --shadow: rgba(0, 0, 0, 0.3);
+    }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: var(--bone);
-      color: var(--stone);
+      background: var(--page);
+      color: var(--ink);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       line-height: 1.5;
     }
     .wrap { max-width: 60rem; margin: 0 auto; padding: 0 1rem; }
 
+    /* Top bar with the mode toggle */
+    .topbar { display: flex; justify-content: flex-end; padding-top: 0.75rem; }
+    .theme-toggle {
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 700;
+      padding: 0.4rem 0.9rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--toggle-bg);
+      color: var(--toggle-ink);
+      cursor: pointer;
+    }
+    .theme-toggle:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
     /* Hero */
-    .hero { background: var(--stone); color: var(--bone); padding: 3rem 0 2.5rem; }
+    .hero { background: var(--hero-bg); color: var(--hero-ink); padding: 2.5rem 0 2.5rem; margin-top: 0.75rem; }
     .eyebrow { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
     h1 { margin: 0.6rem 0 1rem; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; font-weight: 700; }
     .lede { margin: 0; max-width: 42rem; font-size: 1.1rem; }
@@ -32,17 +94,17 @@
     section.question { padding: 2.5rem 0 0.5rem; }
     h2 { margin: 0 0 1rem; font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.2; font-weight: 800; }
     .answer { margin: 0; font-size: 1.15rem; }
-    .method { margin: 0.75rem 0 0; font-size: 0.9rem; color: var(--grey); }
+    .method { margin: 0.75rem 0 0; font-size: 0.9rem; color: var(--muted); }
     .card {
       margin-top: 1.5rem;
-      background: var(--bone);
-      border: 1px solid var(--grey);
+      background: var(--surface);
+      border: 1px solid var(--line);
       border-radius: 8px;
-      box-shadow: 0 1px 3px rgba(65, 64, 64, 0.15);
+      box-shadow: 0 1px 3px var(--shadow);
       padding: 1rem 1.25rem 1.25rem;
     }
     .card h3 { margin: 0 0 0.25rem; font-size: 1rem; font-weight: 800; }
-    .card .sub { margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--grey); }
+    .card .sub { margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--muted); }
 
     /* Bar charts */
     .bars { list-style: none; margin: 0; padding: 0; }
@@ -57,38 +119,40 @@
     }
     .bars .track { min-width: 0; }
     .bars .bar { display: block; height: 0.95rem; min-width: 2px; border-radius: 2px; }
-    .bars .bar.solid { background: var(--grey); }
-    .bars .bar.mean { background: var(--stone); }
-    .bars .bar.median { background: var(--bone); border: 2px solid var(--stone); }
+    .bars .bar.solid { background: var(--bar); }
+    .bars .bar.mean { background: var(--bar-mean); }
+    .bars .bar.median { background: var(--bar-median-fill); border: 2px solid var(--bar-median-edge); }
     .bars .value { white-space: nowrap; }
     .bars li.group-item { grid-template-columns: minmax(7.5rem, 11rem) 1fr; align-items: start; }
     .bars .group { display: grid; gap: 3px; }
     .bars .row { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: center; }
-    .key { display: flex; gap: 1.25rem; flex-wrap: wrap; margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--grey); }
+    .key { display: flex; gap: 1.25rem; flex-wrap: wrap; margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--muted); }
     .key span::before {
       content: ""; display: inline-block; width: 0.9rem; height: 0.9rem; margin-right: 0.35rem; vertical-align: -0.1rem; border-radius: 2px;
     }
-    .key .k-median::before { background: var(--bone); border: 2px solid var(--stone); box-sizing: border-box; }
-    .key .k-mean::before { background: var(--stone); }
+    .key .k-median::before { background: var(--bar-median-fill); border: 2px solid var(--bar-median-edge); box-sizing: border-box; }
+    .key .k-mean::before { background: var(--bar-mean); }
 
     /* Table */
     .table-scroll { overflow-x: auto; margin-top: 1rem; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
     th {
-      background: var(--stone); color: var(--bone); text-align: left;
+      background: var(--th-bg); color: var(--th-ink); text-align: left;
       font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
       padding: 0.6rem 0.75rem;
     }
-    td { padding: 0.55rem 0.75rem; border-top: 1px solid var(--grey); }
+    td { padding: 0.55rem 0.75rem; border-top: 1px solid var(--line); }
     .num { text-align: right; }
 
-    .status { color: var(--grey); }
-
-    footer { border-top: 1px solid var(--grey); margin-top: 3rem; padding: 1.5rem 0 3rem; font-size: 0.875rem; color: var(--grey); }
+    footer { border-top: 1px solid var(--line); margin-top: 3rem; padding: 1.5rem 0 3rem; font-size: 0.875rem; color: var(--muted); }
     footer p { margin: 0; }
   </style>
 </head>
 <body>
+  <div class="wrap topbar">
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">Dark mode</button>
+  </div>
+
   <header class="hero">
     <div class="wrap">
       <p class="eyebrow">College-town home sales</p>
@@ -145,6 +209,25 @@
 
   <script>
     (function () {
+      // ---- Light and dark mode toggle ----
+      var root = document.documentElement;
+      var toggle = document.getElementById("theme-toggle");
+
+      function currentTheme() { return root.getAttribute("data-theme") === "dark" ? "dark" : "light"; }
+      function paintToggle() {
+        var dark = currentTheme() === "dark";
+        toggle.setAttribute("aria-pressed", dark ? "true" : "false");
+        toggle.textContent = dark ? "Light mode" : "Dark mode";
+      }
+      toggle.addEventListener("click", function () {
+        var next = currentTheme() === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        try { localStorage.setItem("theme", next); } catch (e) { /* storage blocked: the choice lasts this visit only */ }
+        paintToggle();
+      });
+      paintToggle();
+
+      // ---- Report ----
       var MIN_VALID = 10000;
       var MAX_VALID = 5000000;
       var HIGH_CUTOFF = 5000000;
@@ -217,24 +300,21 @@
           if (iCity < 0 || iState < 0 || iPrice < 0) { throw new Error("Columns not found"); }
 
           var groups = {};      // key "City, ST" -> array of all sale prices
-          var totalRows = 0, tooLow = 0, tooHigh = 0;
+          var totalRows = 0;
           for (var r = 1; r < lines.length; r++) {
             var f = splitCsvLine(lines[r]);
             var price = Number(f[iPrice]);
             if (f[iPrice] === "" || isNaN(price)) { continue; }
             totalRows++;
-            if (price < MIN_VALID) { tooLow++; }
-            if (price > MAX_VALID) { tooHigh++; }
             var key = f[iCity] + ", " + f[iState];
             (groups[key] = groups[key] || []).push(price);
           }
 
           // Q1 uses valid prices only.
-          var q1 = [], validRows = 0;
+          var q1 = [];
           Object.keys(groups).forEach(function (key) {
             var valid = groups[key].filter(function (p) { return p >= MIN_VALID && p <= MAX_VALID; });
             if (valid.length === 0) { return; }
-            validRows += valid.length;
             valid.sort(function (a, b) { return a - b; });
             q1.push({ label: key, n: valid.length, median: median(valid) });
           });
