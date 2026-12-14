@@ -15,6 +15,12 @@
         theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       }
       document.documentElement.setAttribute("data-theme", theme);
+      // Accent palette: royal blue is the default, used when nothing valid is saved.
+      var palettes = ["blue", "purple", "green", "orange"];
+      var palette = null;
+      try { palette = localStorage.getItem("palette"); } catch (e) { /* storage blocked */ }
+      if (palettes.indexOf(palette) < 0) { palette = "blue"; }
+      document.documentElement.setAttribute("data-palette", palette);
     })();
   </script>
   <style>
@@ -86,6 +92,29 @@
       cursor: pointer;
     }
     .theme-toggle:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .topbar { gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+    .palette-label { font-size: 0.875rem; font-weight: 700; }
+    .palette-select {
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 700;
+      padding: 0.38rem 0.7rem;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--toggle-bg);
+      color: var(--toggle-ink);
+      cursor: pointer;
+    }
+    .palette-select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    /* Accent palettes. Royal blue is the base --accent set above.
+       Each dark-mode rule uses one more attribute, so it beats the light-mode rule. */
+    :root[data-palette="purple"] { --accent: #6A2FA8; }
+    :root[data-palette="green"] { --accent: #1E6B3A; }
+    :root[data-palette="orange"] { --accent: #A9450F; }
+    :root[data-theme="dark"][data-palette="blue"] { --accent: #A3C0FF; }
+    :root[data-theme="dark"][data-palette="purple"] { --accent: #D2B6F7; }
+    :root[data-theme="dark"][data-palette="green"] { --accent: #86E4A3; }
+    :root[data-theme="dark"][data-palette="orange"] { --accent: #F7B48A; }
 
     /* Hero */
     .hero { background: var(--hero-bg); color: var(--hero-ink); padding: 2.5rem 0 2.5rem; margin-top: 0.75rem; }
@@ -181,6 +210,13 @@
 <body>
   <div class="wrap topbar">
     <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">Dark mode</button>
+    <label class="palette-label" for="palette-select">Choose color palette</label>
+    <select class="palette-select" id="palette-select">
+      <option value="blue">Royal blue</option>
+      <option value="purple">Royal purple</option>
+      <option value="green">Deep plant green</option>
+      <option value="orange">Burnt orange</option>
+    </select>
   </div>
 
   <header class="hero">
@@ -359,6 +395,14 @@
         paintToggle();
       });
       paintToggle();
+
+      // ---- Accent color palette ----
+      var paletteSelect = document.getElementById("palette-select");
+      paletteSelect.value = root.getAttribute("data-palette") || "blue";
+      paletteSelect.addEventListener("change", function () {
+        root.setAttribute("data-palette", paletteSelect.value);
+        try { localStorage.setItem("palette", paletteSelect.value); } catch (e) { /* storage blocked: the choice lasts this visit only */ }
+      });
 
       // ---- Report ----
       var MIN_VALID = 10000;
