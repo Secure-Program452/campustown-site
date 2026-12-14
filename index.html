@@ -198,6 +198,11 @@
     .bars .bar.top { background: var(--accent); }
     .bars .bar.mean.top { background: var(--accent); }
     .bars .value.top { color: var(--accent); font-weight: 700; }
+    /* Dot plot (Q1, Q5): one dot per row on a thin baseline from zero */
+    .dotplot .track { position: relative; height: 1.1rem; }
+    .dotplot .track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); opacity: 0.35; }
+    .dotplot .dot { position: absolute; top: 50%; width: 0.8rem; height: 0.8rem; margin: -0.4rem 0 0 -0.4rem; border-radius: 50%; background: var(--bar); }
+    .dotplot .dot.top { background: var(--accent); }
     .bars li.group-item { grid-template-columns: minmax(7.5rem, 11rem) 1fr; align-items: start; }
     .bars .group { display: grid; gap: 3px; }
     .bars .row { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: center; }
@@ -230,10 +235,16 @@
     .slope .dot.down { fill: var(--down); }
 
     /* Shared chart text and axis labels */
-    .scatter, .dumbbell { display: block; width: 100%; height: auto; }
+    .scatter, .dumbbell, .line-chart { display: block; width: 100%; height: auto; }
     .scatter { min-width: 26rem; }
     .dumbbell { min-width: 34rem; }
     .scatter text, .dumbbell text { fill: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .line-chart text { fill: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .line-chart .grid { stroke: var(--line); stroke-opacity: 0.2; stroke-width: 1; }
+    .line-chart .trend { fill: none; stroke: var(--bar); stroke-width: 2.5; }
+    .line-chart .pt { fill: var(--bar); }
+    .line-chart .pt.top { fill: var(--accent); }
+    .line-chart .val.top { fill: var(--accent); font-weight: 700; }
     .scatter .axis-title, .dumbbell .axis-title, .dumbbell .head { font-weight: 700; font-size: 13px; }
     .scatter .grid, .dumbbell .grid { stroke: var(--line); stroke-opacity: 0.2; stroke-width: 1; }
     .scatter .axis, .dumbbell .axis { stroke: var(--ink); stroke-width: 1.5; }
@@ -334,8 +345,8 @@
 
     /* Narrow screens: every chart and table fits the screen width without sideways scrolling */
     @media (max-width: 40rem) {
-      .slope, .scatter, .dumbbell { min-width: 0; }
-      .slope text, .scatter text, .dumbbell text { font-size: 15px; }
+      .slope, .scatter, .dumbbell, .line-chart { min-width: 0; }
+      .slope text, .scatter text, .dumbbell text, .line-chart text { font-size: 15px; }
       .slope-scroll, .table-scroll { overflow-x: visible; }
       table { font-size: 0.78rem; }
       th, td { padding: 0.45rem 0.3rem; }
@@ -405,9 +416,9 @@
       <p class="method">Method: only valid prices are used, meaning sale prices from $10,000 to $5,000,000 inclusive. Each city's median is taken from its valid sales.</p>
       <div class="card" aria-labelledby="q1-chart-title">
         <h3 id="q1-chart-title">Median sale price by city</h3>
-        <p class="sub">Valid prices only. Sorted from highest to lowest median.</p>
+        <p class="sub">Valid prices only. Each dot is one city, sorted from highest to lowest median.</p>
         <div class="axis-head" aria-hidden="true"><span>City</span><span>Median sale price (dollars)</span><span></span></div>
-        <ul class="bars" id="q1-chart"></ul>
+        <ul class="bars dotplot" id="q1-chart"></ul>
       </div>
     </section>
 
@@ -514,9 +525,9 @@
       <p class="method">Method: valid prices only, meaning sale prices from $10,000 to $5,000,000 inclusive, and only rows with both a list_date and a contract_date. Days on market = contract_date − list_date, in days. Each campus area's median is taken from those days.</p>
       <div class="card" aria-labelledby="q5-chart-title">
         <h3 id="q5-chart-title">Median days on market by campus area</h3>
-        <p class="sub">Sorted from slowest (highest median) to fastest (lowest median).</p>
+        <p class="sub">Each dot is one campus area, sorted from slowest (highest median) to fastest (lowest median).</p>
         <div class="axis-head" aria-hidden="true"><span>Campus area</span><span>Median days on market</span><span></span></div>
-        <ul class="bars" id="q5-chart"></ul>
+        <ul class="bars dotplot" id="q5-chart"></ul>
         <div class="table-scroll">
           <table>
             <thead>
@@ -635,7 +646,11 @@
         <h3 id="q9-chart-title">Sales by month, January to December</h3>
         <p class="sub">The month with the most sales is in accent.</p>
         <p class="axis-y">Sales (count)</p>
-        <div class="cols" id="q9-chart" style="--n: 12"></div>
+        <div class="slope-scroll">
+          <svg class="line-chart" id="q9-chart" viewBox="0 0 640 300" role="img" aria-labelledby="q9-chart-title">
+            <title>Line chart of sales by month for the selected city and year</title>
+          </svg>
+        </div>
         <p class="axis-x">Month</p>
       </div>
     </section>
@@ -871,7 +886,7 @@
       <p>Each campus area and city is placed at the median latitude and longitude of its own sales. These are not official campus or city coordinates. The map uses Leaflet and OpenStreetMap tiles.</p>
 
       <h3>Chart types in Q1 to Q10</h3>
-      <p>Horizontal bar charts (Q1, Q5, Q6, Q7, Q8); a scatter plot (Q2); a slope chart (Q3); a dumbbell chart (Q4); and column charts (Q9 by month, Q10 by distance band). That is five chart types across the ten questions.</p>
+      <p>Dot plots (Q1 and Q5); horizontal bar charts (Q6, Q7 and Q8); a scatter plot (Q2); a slope chart (Q3); a dumbbell chart (Q4); a line chart (Q9, by month); and a column chart (Q10, by distance band). That is seven chart types across the ten questions.</p>
     </section>
   </main>
 
@@ -1103,8 +1118,8 @@
             var track = document.createElement("span");
             track.className = "track";
             var bar = document.createElement("span");
-            bar.className = "bar solid";
-            bar.style.width = (c.median / maxMedian * 100).toFixed(2) + "%";
+            bar.className = "dot";
+            bar.style.left = (c.median / maxMedian * 100).toFixed(2) + "%";
             bar.setAttribute("role", "img");
             bar.setAttribute("aria-label", c.label + ": median " + moneyCents.format(c.median) + " from " + count.format(c.n) + " valid sales");
             track.appendChild(bar);
@@ -1377,8 +1392,8 @@
             var track = document.createElement("span");
             track.className = "track";
             var bar = document.createElement("span");
-            bar.className = "bar solid";
-            bar.style.width = (c.median / slowMax * 100).toFixed(2) + "%";
+            bar.className = "dot";
+            bar.style.left = (c.median / slowMax * 100).toFixed(2) + "%";
             bar.setAttribute("role", "img");
             bar.setAttribute("aria-label", c.label + ": median " + c.median.toFixed(1) + " days");
             track.appendChild(bar);
@@ -1613,6 +1628,32 @@
             });
           }
 
+          // Line chart: one point per item, in order; the top indexes take the accent.
+          function renderLine(svgRoot, items, topIndexes) {
+            svgRoot.innerHTML = "";
+            var W = 640, H = 300, pL = 56, pR = 24, pT = 24, pB = 44;
+            var max = Math.max.apply(null, items.map(function (d) { return d.value; })) || 1;
+            function px(i) { return pL + i * (W - pL - pR) / (items.length - 1 || 1); }
+            function py(v) { return H - pB - v / max * (H - pT - pB); }
+            [0, max / 2, max].forEach(function (v) {
+              svgRoot.appendChild(svgEl("line", { x1: pL, y1: py(v), x2: W - pR, y2: py(v), "class": "grid" }));
+              svgRoot.appendChild(svgEl("text", { x: pL - 8, y: py(v) + 4, "text-anchor": "end" }, count.format(Math.round(v))));
+            });
+            svgRoot.appendChild(svgEl("polyline", {
+              points: items.map(function (d, i) { return px(i) + "," + py(d.value); }).join(" "), "class": "trend"
+            }));
+            items.forEach(function (d, i) {
+              var isTop = topIndexes.indexOf(i) >= 0;
+              svgRoot.appendChild(svgEl("text", { x: px(i), y: H - pB + 20, "text-anchor": "middle" }, d.label));
+              var pt = svgEl("circle", { cx: px(i), cy: py(d.value), r: isTop ? 6 : 4.5, "class": "pt" + (isTop ? " top" : "") });
+              var t = document.createElementNS(NS, "title");
+              t.textContent = d.label + ": " + d.text + " sales";
+              pt.appendChild(t);
+              svgRoot.appendChild(pt);
+              svgRoot.appendChild(svgEl("text", { x: px(i), y: py(d.value) - 10, "text-anchor": "middle", "class": "val" + (isTop ? " top" : "") }, d.text));
+            });
+          }
+
           // Q9: sales by month for a city and year (all rows with a sale date)
           var q9City = $("q9-city"), q9Year = $("q9-year"), q9Ans = $("q9-answer");
           var monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -1648,7 +1689,7 @@
               (topMonths.length === 1 ? " had the most sales" : " tie for the most sales") + " in " + city + " in " + year + ": " +
               count.format(most) + (topMonths.length === 1 ? " sales." : " sales each.") +
               " There were " + count.format(total) + " sales in " + year + " in total.";
-            renderColumns($("q9-chart"), monthNames.map(function (name, i) {
+            renderLine($("q9-chart"), monthNames.map(function (name, i) {
               return { label: name.slice(0, 3), value: counts[i], text: count.format(counts[i]) };
             }), topMonths);
           }
@@ -2103,8 +2144,8 @@
           });
 
           // Top result in each chart takes the accent (Q3 is a rank chart with no single top result).
-          markTop(c1, ".bar");
-          markTop(qb, ".bar");
+          markTop(c1, ".dot");
+          markTop(qb, ".dot");
           markTop(q6c, ".bar");
 
           labelTables();
