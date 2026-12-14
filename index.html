@@ -46,6 +46,9 @@
       --shadow: rgba(65, 64, 64, 0.15);
       /* Accent (royal blue): used for the written answers. */
       --accent: #1F4FD1;
+      /* Q3 rank changes: moved up and moved down. */
+      --up: #1F4FD1;
+      --down: #B4441C;
     }
     :root[data-theme="dark"] {
       /* Dark: stone page, bone text, grey cards. */
@@ -66,6 +69,8 @@
       --toggle-ink: #fffbea;
       --shadow: rgba(0, 0, 0, 0.3);
       --accent: #A3C0FF;
+      --up: #A3C0FF;
+      --down: #F7A27A;
     }
 
     * { box-sizing: border-box; }
@@ -141,13 +146,13 @@
     .palette-list .tick { font-weight: 800; }
     /* Accent palettes. Royal blue is the base --accent set above.
        Each dark-mode rule uses one more attribute, so it beats the light-mode rule. */
-    :root[data-palette="purple"] { --accent: #6A2FA8; }
-    :root[data-palette="green"] { --accent: #1E6B3A; }
-    :root[data-palette="orange"] { --accent: #A9450F; }
-    :root[data-theme="dark"][data-palette="blue"] { --accent: #A3C0FF; }
-    :root[data-theme="dark"][data-palette="purple"] { --accent: #D2B6F7; }
-    :root[data-theme="dark"][data-palette="green"] { --accent: #86E4A3; }
-    :root[data-theme="dark"][data-palette="orange"] { --accent: #F7B48A; }
+    :root[data-palette="purple"] { --accent: #6A2FA8; --up: #6A2FA8; --down: #8C6D00; }
+    :root[data-palette="green"] { --accent: #1E6B3A; --up: #1E6B3A; --down: #8A2A5B; }
+    :root[data-palette="orange"] { --accent: #A9450F; --up: #A9450F; --down: #2E5E8C; }
+    :root[data-theme="dark"][data-palette="blue"] { --accent: #A3C0FF; --up: #A3C0FF; --down: #F7A27A; }
+    :root[data-theme="dark"][data-palette="purple"] { --accent: #D2B6F7; --up: #D2B6F7; --down: #E8CB6A; }
+    :root[data-theme="dark"][data-palette="green"] { --accent: #86E4A3; --up: #86E4A3; --down: #F2A6CF; }
+    :root[data-theme="dark"][data-palette="orange"] { --accent: #F7B48A; --up: #F7B48A; --down: #9CC4EA; }
 
     /* Hero */
     .hero { background: var(--hero-bg); color: var(--hero-ink); padding: 2.5rem 0 2.5rem; margin-top: 0.75rem; }
@@ -199,8 +204,17 @@
     .key span::before {
       content: ""; display: inline-block; width: 0.9rem; height: 0.9rem; margin-right: 0.35rem; vertical-align: -0.1rem; border-radius: 2px;
     }
-    .key .k-median::before { background: var(--bar-median-fill); border: 2px solid var(--bar-median-edge); box-sizing: border-box; }
-    .key .k-mean::before { background: var(--bar-mean); }
+    .key .k-up::before, .key .k-down::before, .key .k-same::before {
+      content: ""; display: inline-block; width: 1.6rem; height: 0; border-top: 3px solid; border-radius: 0; background: none; vertical-align: middle;
+    }
+    .key .k-up::before { border-color: var(--up); }
+    .key .k-down::before { border-color: var(--down); border-top-style: dashed; }
+    .key .k-same::before { border-color: var(--line); border-top-width: 1.5px; }
+    .key .k-hollow::before, .key .k-filled::before {
+      content: ""; display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; box-sizing: border-box; vertical-align: -0.1rem;
+    }
+    .key .k-hollow::before { background: var(--surface); border: 2px solid var(--ink); }
+    .key .k-filled::before { background: var(--ink); }
 
     /* Slope chart (Q3) */
     .slope-scroll { overflow-x: auto; }
@@ -208,28 +222,44 @@
     .slope text { fill: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
     .slope .head { font-weight: 700; font-size: 13px; }
     .slope .line { stroke: var(--line); stroke-width: 1.5; fill: none; }
-    .slope .line.changed { stroke: var(--ink); stroke-width: 3; }
+    .slope .line.up { stroke: var(--up); stroke-width: 3; }
+    .slope .line.down { stroke: var(--down); stroke-width: 3; stroke-dasharray: 8 5; }
     .slope .dot { fill: var(--ink); }
+    .slope .dot.up { fill: var(--up); }
+    .slope .dot.down { fill: var(--down); }
 
-    /* Diverging bars (Q4): increases to the right of the axis, decreases to the left */
-    .diverge { list-style: none; margin: 0; padding: 0; }
-    .diverge li {
-      display: grid;
-      grid-template-columns: minmax(9rem, 14rem) 1fr 4.5rem;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.3rem 0;
-      font-size: 0.9rem;
-      font-variant-numeric: tabular-nums;
+    /* Shared chart text and axis labels */
+    .scatter, .dumbbell { display: block; width: 100%; height: auto; }
+    .scatter { min-width: 26rem; }
+    .dumbbell { min-width: 34rem; }
+    .scatter text, .dumbbell text { fill: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .scatter .axis-title, .dumbbell .axis-title, .dumbbell .head { font-weight: 700; font-size: 13px; }
+    .scatter .grid, .dumbbell .grid { stroke: var(--line); stroke-opacity: 0.2; stroke-width: 1; }
+    .scatter .axis, .dumbbell .axis { stroke: var(--ink); stroke-width: 1.5; }
+
+    /* Scatter (Q2): one dot per city */
+    .scatter .equal { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+    .scatter .dot { fill: var(--bar); stroke: var(--ink); stroke-width: 1; }
+    .scatter .dot.top { fill: var(--accent); stroke: var(--accent); }
+    .scatter .top-label { fill: var(--accent); font-weight: 700; }
+
+    /* Dumbbell (Q4): 2024 hollow dot, 2025 filled dot */
+    .dumbbell .conn { stroke: var(--line); stroke-width: 2; }
+    .dumbbell .conn.top { stroke: var(--accent); stroke-width: 3; }
+    .dumbbell .pt-2024 { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+    .dumbbell .pt-2025 { fill: var(--ink); }
+    .dumbbell .pt-2025.top { fill: var(--accent); }
+    .dumbbell .val.top { fill: var(--accent); font-weight: 700; }
+
+    /* Axis labels for the bar lists, and for the column charts */
+    .axis-head {
+      display: grid; grid-template-columns: minmax(7.5rem, 11rem) 1fr auto; gap: 0.5rem;
+      margin: 0 0 0.25rem; font-size: 0.75rem; font-weight: 700; color: var(--muted);
+      letter-spacing: 0.04em; text-transform: uppercase;
     }
-    .diverge .track { position: relative; height: 1.1rem; }
-    .diverge .axis { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
-    .diverge .bar { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
-    .diverge .bar.up { left: 50%; background: var(--bar); }
-    .diverge .bar.down { right: 50%; background: var(--bar-median-fill); border: 2px solid var(--bar-median-edge); }
-    .diverge .value { text-align: right; white-space: nowrap; }
-    .diverge .bar.up.top { background: var(--accent); }
-    .diverge .value.top { color: var(--accent); font-weight: 700; }
+    .axis-y, .axis-x { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+    .axis-y { margin-bottom: 0.25rem; }
+    .axis-x { margin-top: 0.4rem; text-align: center; }
 
     /* Table */
     .table-scroll { overflow-x: auto; margin-top: 1rem; }
@@ -303,6 +333,7 @@
       <div class="card" aria-labelledby="q1-chart-title">
         <h3 id="q1-chart-title">Median sale price by city</h3>
         <p class="sub">Valid prices only. Sorted from highest to lowest median.</p>
+        <div class="axis-head" aria-hidden="true"><span>City</span><span>Median sale price (dollars)</span><span></span></div>
         <ul class="bars" id="q1-chart"></ul>
       </div>
     </section>
@@ -313,12 +344,12 @@
       <p class="method">Method: all rows, with no price rule. The gap is the mean minus the median, divided by the median, shown as a percent.</p>
       <div class="card" aria-labelledby="q2-chart-title">
         <h3 id="q2-chart-title">Mean and median sale price by city</h3>
-        <p class="sub">All rows. Sorted from the largest gap to the smallest.</p>
-        <div class="key" aria-hidden="true">
-          <span class="k-median">Median</span>
-          <span class="k-mean">Mean</span>
+        <p class="sub">All rows. Each dot is one city. Dots on the dashed line have a mean equal to the median; the further a dot sits above the line, the larger its gap. The table is sorted from the largest gap to the smallest.</p>
+        <div class="slope-scroll">
+          <svg class="scatter" id="q2-chart" viewBox="0 0 520 460" role="img" aria-labelledby="q2-chart-title">
+            <title>Scatter of median against mean sale price, one dot per city</title>
+          </svg>
         </div>
-        <ul class="bars" id="q2-chart"></ul>
         <div class="table-scroll">
           <table>
             <thead>
@@ -342,7 +373,12 @@
       <p class="method">Method: cities are ranked by mean sale price, rank 1 being the highest. The first ranking uses all rows. The second uses valid prices only, meaning sale prices from $10,000 to $5,000,000 inclusive. Ties would be reported in full; none occur.</p>
       <div class="card" aria-labelledby="q3-chart-title">
         <h3 id="q3-chart-title">Rank by mean sale price: all rows and valid prices</h3>
-        <p class="sub">Each line is one city. Lines that change rank are drawn thicker.</p>
+        <p class="sub">Each line is one city, from its rank with all rows (left) to its rank with valid prices (right). Changed lines are thicker: solid for moved up, dashed for moved down.</p>
+        <div class="key" aria-label="Key">
+          <span class="k-up">moved up</span>
+          <span class="k-down">moved down</span>
+          <span class="k-same">no change</span>
+        </div>
         <div class="slope-scroll">
           <svg class="slope" id="q3-chart" viewBox="0 0 600 500" role="img" aria-labelledby="q3-chart-title">
             <title>Slope chart of city rank by mean sale price, all rows against valid prices</title>
@@ -371,8 +407,16 @@
       <p class="method">Method: valid prices only, meaning sale prices from $10,000 to $5,000,000 inclusive. For each campus area, the median is taken from its valid sales with a sale_date in 2024, and again for 2025. Percent change = (2025 median − 2024 median) ÷ 2024 median × 100.</p>
       <div class="card" aria-labelledby="q4-chart-title">
         <h3 id="q4-chart-title">Percent change in median sale price, 2024 to 2025</h3>
-        <p class="sub">Sorted from largest increase to largest decrease. Increases are solid bars; decreases are outlined bars.</p>
-        <ul class="diverge" id="q4-chart"></ul>
+        <p class="sub">Sorted from largest increase to largest decrease. Each row is one campus area: the hollow dot is its 2024 median and the filled dot is its 2025 median. The largest increase is in accent.</p>
+        <div class="key" aria-label="Key">
+          <span class="k-hollow">2024 median</span>
+          <span class="k-filled">2025 median</span>
+        </div>
+        <div class="slope-scroll">
+          <svg class="dumbbell" id="q4-chart" viewBox="0 0 640 466" role="img" aria-labelledby="q4-chart-title">
+            <title>Dumbbell chart of 2024 and 2025 median sale price by campus area</title>
+          </svg>
+        </div>
         <div class="table-scroll">
           <table>
             <thead>
@@ -398,6 +442,7 @@
       <div class="card" aria-labelledby="q5-chart-title">
         <h3 id="q5-chart-title">Median days on market by campus area</h3>
         <p class="sub">Sorted from slowest (highest median) to fastest (lowest median).</p>
+        <div class="axis-head" aria-hidden="true"><span>Campus area</span><span>Median days on market</span><span></span></div>
         <ul class="bars" id="q5-chart"></ul>
         <div class="table-scroll">
           <table>
@@ -421,6 +466,7 @@
       <div class="card" aria-labelledby="q6-chart-title">
         <h3 id="q6-chart-title">Annual property tax as a percent of sale price</h3>
         <p class="sub">Sorted from highest tax burden to lowest.</p>
+        <div class="axis-head" aria-hidden="true"><span>Campus area</span><span>Annual tax as % of sale price</span><span></span></div>
         <ul class="bars" id="q6-chart"></ul>
         <div class="table-scroll">
           <table>
@@ -451,6 +497,7 @@
       <div class="card" aria-labelledby="q7-chart-title">
         <h3 id="q7-chart-title">Median sale price by city, for the chosen bedroom count</h3>
         <p class="sub">Sorted from lowest to highest median. Each row shows the median and the number of sales.</p>
+        <div class="axis-head" aria-hidden="true"><span>City</span><span>Median sale price (dollars)</span><span></span></div>
         <ul class="bars" id="q7-chart"></ul>
         <div class="table-scroll">
           <table>
@@ -482,6 +529,7 @@
       <div class="card" aria-labelledby="q8-chart-title">
         <h3 id="q8-chart-title">Median days on market by city, for the chosen price range</h3>
         <p class="sub">Sorted from shortest to longest median. Each row shows the median and the number of sales used.</p>
+        <div class="axis-head" aria-hidden="true"><span>City</span><span>Median days on market</span><span></span></div>
         <ul class="bars" id="q8-chart"></ul>
         <div class="table-scroll">
           <table>
@@ -513,7 +561,9 @@
       <div class="card" aria-labelledby="q9-chart-title">
         <h3 id="q9-chart-title">Sales by month, January to December</h3>
         <p class="sub">The month with the most sales is in accent.</p>
+        <p class="axis-y">Sales (count)</p>
         <div class="cols" id="q9-chart" style="--n: 12"></div>
+        <p class="axis-x">Month</p>
       </div>
     </section>
 
@@ -535,7 +585,9 @@
       <div class="card" aria-labelledby="q10-chart-title">
         <h3 id="q10-chart-title">Distance to campus for the matching sales</h3>
         <p class="sub">Sales counted in 2-mile bands. The band with the median distance is in accent.</p>
+        <p class="axis-y">Sales (count)</p>
         <div class="cols" id="q10-chart" style="--n: 8"></div>
+        <p class="axis-x">Distance to campus (miles, in 2-mile bands)</p>
       </div>
     </section>
   </main>
@@ -779,8 +831,6 @@
 
           // ---- Q2 answer, chart and table ----
           var g = q2[0];
-          var largestMax = 0;
-          q2.forEach(function (c) { largestMax = Math.max(largestMax, c.mean, c.median); });
           var highText = g.highCount === 1
             ? "one sale above $5,000,000"
             : count.format(g.highCount) + " sales above $5,000,000";
@@ -791,21 +841,9 @@
             (g.highCount ? ", and they make up " + pct(g.highShare) + "% of the city's total sales value. Without them the mean is " +
               money.format(g.meanTrimmed) + ", " + pct((g.meanTrimmed - g.median) / g.median * 100) + "% above the median." : ".");
 
-          var c2 = $("q2-chart");
+          var NS = "http://www.w3.org/2000/svg";
           var tbody = $("q2-table");
           q2.forEach(function (c) {
-            var li = document.createElement("li");
-            li.className = "group-item";
-            var head = document.createElement("span");
-            head.textContent = c.label;
-            li.appendChild(head);
-            var tracks = document.createElement("span");
-            tracks.className = "group";
-            tracks.appendChild(barRow("median", c.median, "Median " + money.format(c.median)));
-            tracks.appendChild(barRow("mean", c.mean, "Mean " + money.format(c.mean)));
-            li.appendChild(tracks);
-            c2.appendChild(li);
-
             var tr = document.createElement("tr");
             tr.appendChild(el("td", c.label));
             tr.appendChild(el("td", count.format(c.n), "num"));
@@ -815,21 +853,45 @@
             tbody.appendChild(tr);
           });
 
-          function barRow(kind, value, label) {
-            var row = document.createElement("span");
-            row.className = "row";
-            var track = document.createElement("span");
-            track.className = "track";
-            var bar = document.createElement("span");
-            bar.className = "bar " + kind;
-            bar.style.width = (value / largestMax * 100).toFixed(2) + "%";
-            bar.setAttribute("role", "img");
-            bar.setAttribute("aria-label", label);
-            track.appendChild(bar);
-            row.appendChild(track);
-            row.appendChild(el("span", label, "value"));
-            return row;
+          // Scatter: median on the x axis, mean on the y axis, one dot per city.
+          var s2 = $("q2-chart");
+          var S2 = { xL: 90, xR: 470, yT: 20, yB: 400 };
+          var all2 = [];
+          q2.forEach(function (c) { all2.push(c.median, c.mean); });
+          var step2 = 100000;
+          var lo2 = Math.floor(Math.min.apply(null, all2) / step2) * step2;
+          var hi2 = Math.ceil(Math.max.apply(null, all2) / step2) * step2;
+          function sx(v) { return S2.xL + (v - lo2) / (hi2 - lo2) * (S2.xR - S2.xL); }
+          function sy(v) { return S2.yB - (v - lo2) / (hi2 - lo2) * (S2.yB - S2.yT); }
+          function tickLabel(v) {
+            return v >= 1000000 ? "$" + (v / 1000000).toFixed(1) + "M" : "$" + Math.round(v / 1000) + "k";
           }
+          var ticks2 = [];
+          for (var tv = lo2; tv <= hi2; tv += step2) { ticks2.push(tv); }
+          ticks2.forEach(function (v) {
+            s2.appendChild(svgEl("line", { x1: sx(v), y1: S2.yT, x2: sx(v), y2: S2.yB, "class": "grid" }));
+            s2.appendChild(svgEl("line", { x1: S2.xL, y1: sy(v), x2: S2.xR, y2: sy(v), "class": "grid" }));
+            s2.appendChild(svgEl("text", { x: sx(v), y: S2.yB + 16, "text-anchor": "middle" }, tickLabel(v)));
+            s2.appendChild(svgEl("text", { x: S2.xL - 8, y: sy(v) + 4, "text-anchor": "end" }, tickLabel(v)));
+          });
+          s2.appendChild(svgEl("line", { x1: S2.xL, y1: S2.yB, x2: S2.xR, y2: S2.yB, "class": "axis" }));
+          s2.appendChild(svgEl("line", { x1: S2.xL, y1: S2.yT, x2: S2.xL, y2: S2.yB, "class": "axis" }));
+          s2.appendChild(svgEl("line", { x1: sx(lo2), y1: sy(lo2), x2: sx(hi2), y2: sy(hi2), "class": "equal" }));
+          s2.appendChild(svgEl("text", { x: (S2.xL + S2.xR) / 2, y: S2.yB + 40, "text-anchor": "middle", "class": "axis-title" }, "Median sale price (dollars)"));
+          var yMid2 = (S2.yT + S2.yB) / 2;
+          s2.appendChild(svgEl("text", { x: 22, y: yMid2, "text-anchor": "middle", "class": "axis-title", transform: "rotate(-90 22 " + yMid2 + ")" }, "Mean sale price (dollars)"));
+          // Draw the top result last so it sits on top of the others.
+          q2.slice().reverse().forEach(function (c, i, arr) {
+            var isTop = c === q2[0];
+            var dot = svgEl("circle", { cx: sx(c.median), cy: sy(c.mean), r: isTop ? 7 : 5, "class": "dot" + (isTop ? " top" : "") });
+            var t = document.createElementNS(NS, "title");
+            t.textContent = c.label + ": median " + money.format(c.median) + ", mean " + money.format(c.mean) + ", mean " + pct(c.gap) + "% above median";
+            dot.appendChild(t);
+            s2.appendChild(dot);
+            if (isTop) {
+              s2.appendChild(svgEl("text", { x: sx(c.median) + 10, y: sy(c.mean) - 10, "class": "top-label" }, c.label + ": " + pct(c.gap) + "% above median"));
+            }
+          });
 
           // ---- Q3: rank cities by mean, all rows and valid prices ----
           var q3 = Object.keys(groups).map(function (key) {
@@ -882,15 +944,17 @@
           }
           svg.appendChild(svgEl("text", { x: xL, y: 24, "text-anchor": "end", "class": "head" }, "All rows"));
           svg.appendChild(svgEl("text", { x: xR, y: 24, "text-anchor": "start", "class": "head" }, "Valid prices"));
+          svg.appendChild(svgEl("text", { x: 10, y: 24, "text-anchor": "start", "class": "head" }, "Rank (1 = highest)"));
           var byRankAll = q3.slice().sort(function (a, b) { return a.rankAll - b.rankAll; });
           byRankAll.forEach(function (c) {
             var changed = c.rankAll !== c.rankValid;
+            var cls = changed ? (c.rankValid > c.rankAll ? " down" : " up") : "";
             svg.appendChild(svgEl("line", {
               x1: xL + 6, y1: y(c.rankAll), x2: xR - 6, y2: y(c.rankValid),
-              "class": "line" + (changed ? " changed" : "")
+              "class": "line" + cls
             }));
-            svg.appendChild(svgEl("circle", { cx: xL, cy: y(c.rankAll), r: 3.5, "class": "dot" }));
-            svg.appendChild(svgEl("circle", { cx: xR, cy: y(c.rankValid), r: 3.5, "class": "dot" }));
+            svg.appendChild(svgEl("circle", { cx: xL, cy: y(c.rankAll), r: 3.5, "class": "dot" + cls }));
+            svg.appendChild(svgEl("circle", { cx: xR, cy: y(c.rankValid), r: 3.5, "class": "dot" + cls }));
             svg.appendChild(svgEl("text", { x: xL - 10, y: y(c.rankAll) + 4, "text-anchor": "end" }, c.rankAll + "  " + c.label));
             svg.appendChild(svgEl("text", { x: xR + 10, y: y(c.rankValid) + 4, "text-anchor": "start" }, c.rankValid + "  " + c.label));
           });
@@ -959,23 +1023,42 @@
             : "No campus area had a decrease.";
           $("q4-answer").textContent = topText + " " + decText;
 
+          // Dumbbell: 2024 and 2025 medians for each campus area, in the order of the answer.
           var qc = $("q4-chart"), qt = $("q4-table");
-          var maxAbs = Math.max.apply(null, q4.map(function (c) { return Math.abs(c.pct); }));
-          q4.forEach(function (c) {
-            var li = document.createElement("li");
-            li.appendChild(el("span", c.label));
-            var track = document.createElement("span");
-            track.className = "track";
-            track.appendChild(el("span", "", "axis"));
-            var bar = document.createElement("span");
-            bar.className = "bar " + (c.pct >= 0 ? "up" : "down");
-            bar.style.width = (Math.abs(c.pct) / maxAbs * 50).toFixed(2) + "%";
-            bar.setAttribute("role", "img");
-            bar.setAttribute("aria-label", c.label + ": " + signed(c.pct));
-            track.appendChild(bar);
-            li.appendChild(track);
-            li.appendChild(el("span", signed(c.pct), "value"));
-            qc.appendChild(li);
+          var vals4 = [];
+          q4.forEach(function (c) { vals4.push(c.m1, c.m2); });
+          var span4 = Math.max.apply(null, vals4) - Math.min.apply(null, vals4);
+          var step4 = [10000, 25000, 50000, 100000, 200000, 250000, 500000].filter(function (s) { return span4 / s <= 5; })[0] || 500000;
+          var lo4 = Math.floor(Math.min.apply(null, vals4) / step4) * step4;
+          var hi4 = Math.ceil(Math.max.apply(null, vals4) / step4) * step4;
+          var D4 = { xL: 320, xR: 600, yT: 36, rowH: 34 };
+          D4.yB = D4.yT + q4.length * D4.rowH;
+          function dx(v) { return D4.xL + (v - lo4) / (hi4 - lo4) * (D4.xR - D4.xL); }
+          var H4 = D4.yB + 60;
+          qc.setAttribute("viewBox", "0 0 640 " + H4);
+          qc.appendChild(svgEl("text", { x: 0, y: 20, "class": "head" }, "Campus area"));
+          var ticks4 = [];
+          for (var tv4 = lo4; tv4 <= hi4; tv4 += step4) { ticks4.push(tv4); }
+          ticks4.forEach(function (v) {
+            qc.appendChild(svgEl("line", { x1: dx(v), y1: D4.yT - 6, x2: dx(v), y2: D4.yB, "class": "grid" }));
+            qc.appendChild(svgEl("text", { x: dx(v), y: D4.yB + 18, "text-anchor": "middle" }, tickLabel(v)));
+          });
+          qc.appendChild(svgEl("line", { x1: D4.xL, y1: D4.yB, x2: D4.xR, y2: D4.yB, "class": "axis" }));
+          qc.appendChild(svgEl("text", { x: (D4.xL + D4.xR) / 2, y: H4 - 12, "text-anchor": "middle", "class": "axis-title" }, "Median sale price (dollars)"));
+          q4.forEach(function (c, i) {
+            var isTop = i === 0;
+            var cy = D4.yT + i * D4.rowH + D4.rowH / 2;
+            var g = document.createElementNS(NS, "g");
+            var t = document.createElementNS(NS, "title");
+            t.textContent = c.label + ": 2024 median " + money.format(c.m1) + " (" + count.format(c.n1) + " sales), 2025 median " +
+              money.format(c.m2) + " (" + count.format(c.n2) + " sales), change " + signed(c.pct);
+            g.appendChild(t);
+            g.appendChild(svgEl("text", { x: 0, y: cy + 4 }, c.label));
+            g.appendChild(svgEl("line", { x1: dx(c.m1), y1: cy, x2: dx(c.m2), y2: cy, "class": "conn" + (isTop ? " top" : "") }));
+            g.appendChild(svgEl("circle", { cx: dx(c.m1), cy: cy, r: 4, "class": "pt-2024" }));
+            g.appendChild(svgEl("circle", { cx: dx(c.m2), cy: cy, r: 4.5, "class": "pt-2025" + (isTop ? " top" : "") }));
+            g.appendChild(svgEl("text", { x: 636, y: cy + 4, "text-anchor": "end", "class": "val" + (isTop ? " top" : "") }, signed(c.pct)));
+            qc.appendChild(g);
 
             var tr = document.createElement("tr");
             tr.appendChild(el("td", c.label));
@@ -1319,8 +1402,6 @@
 
           // Top result in each chart takes the accent (Q3 is a rank chart with no single top result).
           markTop(c1, ".bar");
-          markTop(c2, ".bar.mean");
-          markTop(qc, ".bar");
           markTop(qb, ".bar");
           markTop(q6c, ".bar");
 
