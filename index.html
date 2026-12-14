@@ -306,6 +306,31 @@
         </div>
       </div>
     </section>
+
+    <section class="question" aria-labelledby="q6-title">
+      <h2 id="q6-title">Q6. What is the annual property tax as a percent of sale price, by campus area?</h2>
+      <p class="answer" id="q6-answer" aria-live="polite">Loading the data…</p>
+      <p class="method">Method: for each campus area, the total annual property tax (the sum of tax_annual_amount) is divided by the total sale price (the sum of sale_price), and the result is shown as a percent. Rows are used only when the sale price is valid, meaning from $10,000 to $5,000,000 inclusive, the tax is greater than 0, and the tax is less than 10% of the sale price. Blank tax values are left out.</p>
+      <div class="card" aria-labelledby="q6-chart-title">
+        <h3 id="q6-chart-title">Annual property tax as a percent of sale price</h3>
+        <p class="sub">Sorted from highest tax burden to lowest.</p>
+        <ul class="bars" id="q6-chart"></ul>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Campus area</th>
+                <th scope="col" class="num">Rows used</th>
+                <th scope="col" class="num">Sum of annual tax</th>
+                <th scope="col" class="num">Sum of sale price</th>
+                <th scope="col" class="num">Tax as % of price</th>
+              </tr>
+            </thead>
+            <tbody id="q6-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="wrap">
@@ -724,6 +749,63 @@
             tr.appendChild(el("td", count.format(c.n), "num"));
             tr.appendChild(el("td", c.median.toFixed(1), "num"));
             qtb.appendChild(tr);
+          });
+
+          // ---- Q6: tax as a percent of sale price, by campus area ----
+          var iTax = header.indexOf("tax_annual_amount");
+          var taxSums = {};   // university -> { rows, tax, price }
+          for (var t = 1; t < lines.length; t++) {
+            var g3 = splitCsvLine(lines[t]);
+            var p3 = Number(g3[iPrice]);
+            if (!(p3 >= MIN_VALID && p3 <= MAX_VALID)) { continue; }
+            if (g3[iTax] === "" || isNaN(Number(g3[iTax]))) { continue; }
+            var tax3 = Number(g3[iTax]);
+            if (!(tax3 > 0 && tax3 < 0.1 * p3)) { continue; }
+            var s3 = taxSums[g3[iUni]] = taxSums[g3[iUni]] || { rows: 0, tax: 0, price: 0 };
+            s3.rows++; s3.tax += tax3; s3.price += p3;
+          }
+          var q6 = Object.keys(taxSums).map(function (u) {
+            var s = taxSums[u];
+            return { label: u, rows: s.rows, tax: s.tax, price: s.price, pct: s.tax / s.price * 100 };
+          }).sort(function (a, b) { return b.pct - a.pct; });
+
+          // Ties are compared at the one-decimal rounding used on the page.
+          var q6Top = Math.round(q6[0].pct * 10), q6Low = Math.round(q6[q6.length - 1].pct * 10);
+          var q6High = q6.filter(function (c) { return Math.round(c.pct * 10) === q6Top; });
+          var q6Lowest = q6.filter(function (c) { return Math.round(c.pct * 10) === q6Low; });
+          function q6Detail(c) {
+            return money.format(c.tax) + " of tax on " + money.format(c.price) + " in sales";
+          }
+          $("q6-answer").textContent = listJoin(q6High.map(function (c) { return c.label; })) +
+            (q6High.length === 1 ? " has" : " tie for") + " the highest tax burden, at " + pct(q6[0].pct) +
+            "% of sale price (" + q6High.map(q6Detail).join("; ") + "). " +
+            listJoin(q6Lowest.map(function (c) { return c.label; })) +
+            (q6Lowest.length === 1 ? " has" : " tie for") + " the lowest, at " + pct(q6[q6.length - 1].pct) +
+            "% (" + q6Lowest.map(q6Detail).join("; ") + ").";
+
+          var q6c = $("q6-chart"), q6t = $("q6-table");
+          q6.forEach(function (c) {
+            var li = document.createElement("li");
+            li.appendChild(el("span", c.label));
+            var track = document.createElement("span");
+            track.className = "track";
+            var bar = document.createElement("span");
+            bar.className = "bar solid";
+            bar.style.width = (c.pct / q6[0].pct * 100).toFixed(2) + "%";
+            bar.setAttribute("role", "img");
+            bar.setAttribute("aria-label", c.label + ": " + pct(c.pct) + "% of sale price");
+            track.appendChild(bar);
+            li.appendChild(track);
+            li.appendChild(el("span", pct(c.pct) + "%", "value"));
+            q6c.appendChild(li);
+
+            var tr = document.createElement("tr");
+            tr.appendChild(el("td", c.label));
+            tr.appendChild(el("td", count.format(c.rows), "num"));
+            tr.appendChild(el("td", money.format(c.tax), "num"));
+            tr.appendChild(el("td", money.format(c.price), "num"));
+            tr.appendChild(el("td", pct(c.pct) + "%", "num"));
+            q6t.appendChild(tr);
           });
 
           $("intro").textContent = "Answers to the questions below, computed from the dataset. " +
