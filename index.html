@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Median sale price by city</title>
+  <title>College-town home sales: report</title>
   <link rel="icon" href="data:,">
   <style>
-    /* Approved site palette: three colors only. */
+    /* Site palette: three colors only. */
     :root {
       --grey: #575655;
       --stone: #414040;
@@ -20,131 +20,121 @@
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       line-height: 1.5;
     }
-    .wrap { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }
+    .wrap { max-width: 60rem; margin: 0 auto; padding: 0 1rem; }
 
-    /* Hero: centered text, as in the reference */
-    .hero { background: var(--stone); color: var(--bone); padding: 3.25rem 0 3rem; text-align: center; }
-    .hero h1 {
-      margin: 0;
-      font-size: clamp(2rem, 5vw, 3.25rem);
-      line-height: 1.1;
-      font-weight: 700;
-    }
-    .hero .figure {
-      margin: 0.5rem 0 0;
-      font-size: clamp(2.75rem, 9vw, 5.5rem);
-      font-weight: 800;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-    }
-    .pill {
-      display: inline-block;
-      margin: 1rem 0 0;
-      padding: 0.3rem 0.9rem;
+    /* Hero */
+    .hero { background: var(--stone); color: var(--bone); padding: 3rem 0 2.5rem; }
+    .eyebrow { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+    h1 { margin: 0.6rem 0 1rem; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; font-weight: 700; }
+    .lede { margin: 0; max-width: 42rem; font-size: 1.1rem; }
+
+    /* Sections */
+    section.question { padding: 2.5rem 0 0.5rem; }
+    h2 { margin: 0 0 1rem; font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.2; font-weight: 800; }
+    .answer { margin: 0; font-size: 1.15rem; }
+    .method { margin: 0.75rem 0 0; font-size: 0.9rem; color: var(--grey); }
+    .card {
+      margin-top: 1.5rem;
       background: var(--bone);
-      color: var(--stone);
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 0.95rem;
+      border: 1px solid var(--grey);
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(65, 64, 64, 0.15);
+      padding: 1rem 1.25rem 1.25rem;
     }
-    .hero .sentence { margin: 1rem auto 0; max-width: 42rem; font-size: 1.05rem; }
+    .card h3 { margin: 0 0 0.25rem; font-size: 1rem; font-weight: 800; }
+    .card .sub { margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--grey); }
 
-    /* Overview: bold stat list, as in the reference */
-    .overview { display: grid; gap: 1.5rem; padding: 2.5rem 0 1rem; }
-    .overview h2 { margin: 0; font-size: clamp(1.75rem, 3.5vw, 2.5rem); line-height: 1.1; font-weight: 800; }
-    .stat-list { list-style: none; margin: 0; padding: 0; }
-    .stat-list li {
-      padding: 0.7rem 0;
-      border-top: 1px solid var(--grey);
-      font-size: 1.1rem;
-    }
-    .stat-list li:last-child { border-bottom: 1px solid var(--grey); }
-    .stat-list strong { font-weight: 800; }
-    .stat-list .note { color: var(--grey); font-size: 0.95rem; }
-
-    .rule {
-      margin: 1.5rem 0 0;
-      padding: 0.9rem 1rem;
-      border-left: 4px solid var(--stone);
-      background: var(--bone);
-      font-size: 1rem;
-    }
-
-    /* Ranked list and bar graph: stacked on mobile, side by side on desktop */
-    .panels { display: grid; gap: 2rem; margin: 2rem 0 0; }
-    .panel h3 {
-      margin: 0 0 0.75rem;
-      font-size: 1.25rem;
-      font-weight: 800;
-    }
-    .panel .sub { margin: -0.5rem 0 0.75rem; color: var(--grey); font-size: 0.9rem; }
-    .ranked { list-style: none; margin: 0; padding: 0; }
-    .ranked li {
-      display: grid;
-      grid-template-columns: 2.25rem 1fr auto;
-      gap: 0.5rem;
-      align-items: baseline;
-      padding: 0.6rem 0;
-      border-top: 1px solid var(--grey);
-      font-variant-numeric: tabular-nums;
-    }
-    .ranked li:last-child { border-bottom: 1px solid var(--grey); }
-    .ranked .rank { color: var(--grey); }
-    .ranked .city { font-weight: 800; }
-    .ranked .sales { grid-column: 2 / 4; color: var(--grey); font-size: 0.85rem; }
-    .ranked .price { font-weight: 700; }
-
+    /* Bar charts */
     .bars { list-style: none; margin: 0; padding: 0; }
     .bars li {
       display: grid;
-      grid-template-columns: minmax(6.5rem, 9.5rem) 1fr auto;
+      grid-template-columns: minmax(7.5rem, 11rem) 1fr auto;
       align-items: center;
       gap: 0.5rem;
-      padding: 0.3rem 0;
+      padding: 0.25rem 0;
       font-size: 0.9rem;
       font-variant-numeric: tabular-nums;
     }
-    .bars .bar { display: block; height: 1rem; background: var(--grey); border-radius: 2px; min-width: 2px; }
+    .bars .track { min-width: 0; }
+    .bars .bar { display: block; height: 0.95rem; min-width: 2px; border-radius: 2px; }
+    .bars .bar.solid { background: var(--grey); }
+    .bars .bar.mean { background: var(--stone); }
+    .bars .bar.median { background: var(--bone); border: 2px solid var(--stone); }
     .bars .value { white-space: nowrap; }
+    .bars li.group-item { grid-template-columns: minmax(7.5rem, 11rem) 1fr; align-items: start; }
+    .bars .group { display: grid; gap: 3px; }
+    .bars .row { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: center; }
+    .key { display: flex; gap: 1.25rem; flex-wrap: wrap; margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--grey); }
+    .key span::before {
+      content: ""; display: inline-block; width: 0.9rem; height: 0.9rem; margin-right: 0.35rem; vertical-align: -0.1rem; border-radius: 2px;
+    }
+    .key .k-median::before { background: var(--bone); border: 2px solid var(--stone); box-sizing: border-box; }
+    .key .k-mean::before { background: var(--stone); }
+
+    /* Table */
+    .table-scroll { overflow-x: auto; margin-top: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+    th {
+      background: var(--stone); color: var(--bone); text-align: left;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 0.6rem 0.75rem;
+    }
+    td { padding: 0.55rem 0.75rem; border-top: 1px solid var(--grey); }
+    .num { text-align: right; }
+
+    .status { color: var(--grey); }
 
     footer { border-top: 1px solid var(--grey); margin-top: 3rem; padding: 1.5rem 0 3rem; font-size: 0.875rem; color: var(--grey); }
     footer p { margin: 0; }
-
-    @media (min-width: 52rem) {
-      .overview { grid-template-columns: 1fr 1fr; align-items: start; }
-      .panels { grid-template-columns: 1fr 1fr; align-items: start; }
-    }
   </style>
 </head>
 <body>
   <header class="hero">
     <div class="wrap">
-      <h1>Median sale price by city</h1>
-      <p class="figure" id="hero-figure">–</p>
-      <p><span class="pill" id="hero-pill">Loading…</span></p>
-      <p class="sentence" id="hero-sentence"></p>
+      <p class="eyebrow">College-town home sales</p>
+      <h1>College-town home sales report</h1>
+      <p class="lede" id="intro">Two questions, answered from the dataset. Every number on this page is computed from <code>data/college_town_home_sales.csv</code> when the page loads.</p>
     </div>
   </header>
 
   <main class="wrap">
-    <section class="overview">
-      <div>
-        <h2>What the data shows</h2>
-        <p class="rule" id="rule-text">Loading…</p>
+    <section class="question" aria-labelledby="q1-title">
+      <h2 id="q1-title">Q1. Which city has the highest median sale price?</h2>
+      <p class="answer" id="q1-answer" aria-live="polite">Loading the data…</p>
+      <p class="method">Method: only valid prices are used, meaning sale prices from $10,000 to $5,000,000 inclusive. Each city's median is taken from its valid sales.</p>
+      <div class="card" aria-labelledby="q1-chart-title">
+        <h3 id="q1-chart-title">Median sale price by city</h3>
+        <p class="sub">Valid prices only. Sorted from highest to lowest median.</p>
+        <ul class="bars" id="q1-chart"></ul>
       </div>
-      <ul class="stat-list" id="stat-list"></ul>
     </section>
 
-    <section class="panels">
-      <div class="panel">
-        <h3>Ranked by median sale price</h3>
-        <p class="sub">Highest to lowest. Sales included are the sales each median is calculated from.</p>
-        <ol class="ranked" id="ranked"></ol>
-      </div>
-      <div class="panel">
-        <h3>Bar graph</h3>
-        <p class="sub" id="chart-sub">Each bar is a city's median sale price.</p>
-        <ul class="bars" id="bars"></ul>
+    <section class="question" aria-labelledby="q2-title">
+      <h2 id="q2-title">Q2. Which city's mean sale price is furthest above its median?</h2>
+      <p class="answer" id="q2-answer" aria-live="polite">Loading the data…</p>
+      <p class="method">Method: all rows, with no price rule. The gap is the mean minus the median, divided by the median, shown as a percent.</p>
+      <div class="card" aria-labelledby="q2-chart-title">
+        <h3 id="q2-chart-title">Mean and median sale price by city</h3>
+        <p class="sub">All rows. Sorted from the largest gap to the smallest.</p>
+        <div class="key" aria-hidden="true">
+          <span class="k-median">Median</span>
+          <span class="k-mean">Mean</span>
+        </div>
+        <ul class="bars" id="q2-chart"></ul>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">City</th>
+                <th scope="col" class="num">Sales</th>
+                <th scope="col" class="num">Median</th>
+                <th scope="col" class="num">Mean</th>
+                <th scope="col" class="num">Mean above median</th>
+              </tr>
+            </thead>
+            <tbody id="q2-table"></tbody>
+          </table>
+        </div>
       </div>
     </section>
   </main>
@@ -155,8 +145,14 @@
 
   <script>
     (function () {
+      var MIN_VALID = 10000;
+      var MAX_VALID = 5000000;
+      var HIGH_CUTOFF = 5000000;
+
       var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+      var moneyCents = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
       var count = new Intl.NumberFormat("en-US");
+
       function $(id) { return document.getElementById(id); }
       function el(tag, text, cls) {
         var e = document.createElement(tag);
@@ -165,65 +161,187 @@
         return e;
       }
 
-      fetch("data/city_medians.json")
-        .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
-        .then(function (data) {
-          var cities = data.cities.slice().sort(function (a, b) { return b.median_sale_price - a.median_sale_price; });
-          var total = cities.reduce(function (s, c) { return s + c.sales; }, 0);
-          var top = cities[0], bottom = cities[cities.length - 1];
-          var max = top.median_sale_price;
+      // Splits one CSV line, honoring quoted fields such as "University of California, Davis".
+      function splitCsvLine(line) {
+        var out = [], field = "", inQuotes = false;
+        for (var i = 0; i < line.length; i++) {
+          var ch = line.charAt(i);
+          if (inQuotes) {
+            if (ch === '"') {
+              if (line.charAt(i + 1) === '"') { field += '"'; i++; } else { inQuotes = false; }
+            } else { field += ch; }
+          } else if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            out.push(field); field = "";
+          } else {
+            field += ch;
+          }
+        }
+        out.push(field);
+        return out;
+      }
 
-          $("hero-figure").textContent = money.format(top.median_sale_price);
-          $("hero-pill").textContent = top.label + " · highest median";
-          $("hero-sentence").textContent = "The highest city median is " + money.format(top.median_sale_price) +
-            " in " + top.label + ". Medians are calculated from " + count.format(total) + " qualifying sales.";
+      function median(sorted) {
+        var n = sorted.length, mid = Math.floor(n / 2);
+        return n % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+      }
+      function mean(values) {
+        var sum = 0;
+        for (var i = 0; i < values.length; i++) { sum += values[i]; }
+        return sum / values.length;
+      }
+      function pct(x) { return (Math.round(x * 10) / 10).toFixed(1); }
+      function sum(values) {
+        var s = 0;
+        for (var i = 0; i < values.length; i++) { s += values[i]; }
+        return s;
+      }
 
-          $("rule-text").innerHTML = "<strong>Price rule:</strong> Sales under " + money.format(data.min_sale_price) +
-            " are excluded (" + count.format(data.rows_excluded) + " sales). Each median uses the remaining sale prices.";
+      function fail(message) {
+        $("intro").textContent = message;
+        $("q1-answer").textContent = message;
+        $("q2-answer").textContent = message;
+      }
 
-          var stats = $("stat-list");
-          [
-            ["Cities ranked:", count.format(cities.length), ""],
-            ["Qualifying sales:", count.format(total), "after the price rule"],
-            ["Excluded sales:", count.format(data.rows_excluded), "under " + money.format(data.min_sale_price)],
-            ["Highest median:", money.format(top.median_sale_price), top.label],
-            ["Lowest median:", money.format(bottom.median_sale_price), bottom.label]
-          ].forEach(function (row) {
-            var li = document.createElement("li");
-            var strong = document.createElement("strong");
-            strong.textContent = row[0] + " " + row[1];
-            li.appendChild(strong);
-            if (row[2]) { li.appendChild(document.createTextNode(" ")); li.appendChild(el("span", "(" + row[2] + ")", "note")); }
-            stats.appendChild(li);
+      // Relative path: GitHub Pages serves the site from a subfolder.
+      fetch("data/college_town_home_sales.csv")
+        .then(function (response) {
+          if (!response.ok) { throw new Error("HTTP " + response.status); }
+          return response.text();
+        })
+        .then(function (text) {
+          var lines = text.split(/\r?\n/).filter(function (l) { return l.length > 0; });
+          var header = splitCsvLine(lines[0]);
+          var iCity = header.indexOf("city"), iState = header.indexOf("state"), iPrice = header.indexOf("sale_price");
+          if (iCity < 0 || iState < 0 || iPrice < 0) { throw new Error("Columns not found"); }
+
+          var groups = {};      // key "City, ST" -> array of all sale prices
+          var totalRows = 0, tooLow = 0, tooHigh = 0;
+          for (var r = 1; r < lines.length; r++) {
+            var f = splitCsvLine(lines[r]);
+            var price = Number(f[iPrice]);
+            if (f[iPrice] === "" || isNaN(price)) { continue; }
+            totalRows++;
+            if (price < MIN_VALID) { tooLow++; }
+            if (price > MAX_VALID) { tooHigh++; }
+            var key = f[iCity] + ", " + f[iState];
+            (groups[key] = groups[key] || []).push(price);
+          }
+
+          // Q1 uses valid prices only.
+          var q1 = [], validRows = 0;
+          Object.keys(groups).forEach(function (key) {
+            var valid = groups[key].filter(function (p) { return p >= MIN_VALID && p <= MAX_VALID; });
+            if (valid.length === 0) { return; }
+            validRows += valid.length;
+            valid.sort(function (a, b) { return a - b; });
+            q1.push({ label: key, n: valid.length, median: median(valid) });
           });
+          q1.sort(function (a, b) { return b.median - a.median; });
 
-          var ranked = $("ranked");
-          cities.forEach(function (c, i) {
-            var li = document.createElement("li");
-            li.appendChild(el("span", String(i + 1), "rank"));
-            li.appendChild(el("span", c.label, "city"));
-            li.appendChild(el("span", money.format(c.median_sale_price), "price"));
-            li.appendChild(el("span", count.format(c.sales) + " sales included", "sales"));
-            ranked.appendChild(li);
+          // Q2 uses all rows.
+          var q2 = Object.keys(groups).map(function (key) {
+            var all = groups[key].slice().sort(function (a, b) { return a - b; });
+            var m = median(all), mu = mean(all);
+            var trimmed = all.filter(function (p) { return p <= HIGH_CUTOFF; });
+            var high = all.filter(function (p) { return p > HIGH_CUTOFF; });
+            return {
+              label: key, n: all.length, median: m, mean: mu,
+              gap: (mu - m) / m * 100,
+              max: all[all.length - 1],
+              highCount: high.length,
+              highShare: sum(high) / sum(all) * 100,
+              meanTrimmed: trimmed.length ? mean(trimmed) : NaN
+            };
           });
+          q2.sort(function (a, b) { return b.gap - a.gap; });
 
-          var bars = $("bars");
-          cities.forEach(function (c) {
+          // ---- Q1 answer and chart ----
+          var top = q1[0], second = q1[1];
+          $("q1-answer").textContent = top.label + " has the highest median sale price: " +
+            money.format(top.median) + ", from " + count.format(top.n) + " valid sales." +
+            (second ? " " + second.label + " is next at " + moneyCents.format(second.median) + "." : "");
+
+          var maxMedian = top.median;
+          var c1 = $("q1-chart");
+          q1.forEach(function (c) {
             var li = document.createElement("li");
             li.appendChild(el("span", c.label));
             var track = document.createElement("span");
+            track.className = "track";
             var bar = document.createElement("span");
-            bar.className = "bar";
-            bar.style.width = ((c.median_sale_price / max) * 100).toFixed(2) + "%";
+            bar.className = "bar solid";
+            bar.style.width = (c.median / maxMedian * 100).toFixed(2) + "%";
             bar.setAttribute("role", "img");
-            bar.setAttribute("aria-label", c.label + ": " + money.format(c.median_sale_price));
+            bar.setAttribute("aria-label", c.label + ": median " + moneyCents.format(c.median) + " from " + count.format(c.n) + " valid sales");
             track.appendChild(bar);
             li.appendChild(track);
-            li.appendChild(el("span", money.format(c.median_sale_price), "value"));
-            bars.appendChild(li);
+            li.appendChild(el("span", money.format(c.median), "value"));
+            c1.appendChild(li);
           });
+
+          // ---- Q2 answer, chart and table ----
+          var g = q2[0];
+          var largestMax = 0;
+          q2.forEach(function (c) { largestMax = Math.max(largestMax, c.mean, c.median); });
+          var highText = g.highCount === 1
+            ? "one sale above $5,000,000"
+            : count.format(g.highCount) + " sales above $5,000,000";
+          $("q2-answer").textContent = g.label + ": its mean sale price is " + money.format(g.mean) +
+            ", " + pct(g.gap) + "% above its median of " + money.format(g.median) + ". " +
+            "The gap comes from the high end: " + (g.highCount ? highText : "no sales above $5,000,000") +
+            (g.highCount ? ", the largest is " + money.format(g.max) : "") +
+            (g.highCount ? ", and they make up " + pct(g.highShare) + "% of the city's total sales value. Without them the mean is " +
+              money.format(g.meanTrimmed) + ", " + pct((g.meanTrimmed - g.median) / g.median * 100) + "% above the median." : ".");
+
+          var c2 = $("q2-chart");
+          var tbody = $("q2-table");
+          q2.forEach(function (c) {
+            var li = document.createElement("li");
+            li.className = "group-item";
+            var head = document.createElement("span");
+            head.textContent = c.label;
+            li.appendChild(head);
+            var tracks = document.createElement("span");
+            tracks.className = "group";
+            tracks.appendChild(barRow("median", c.median, "Median " + money.format(c.median)));
+            tracks.appendChild(barRow("mean", c.mean, "Mean " + money.format(c.mean)));
+            li.appendChild(tracks);
+            c2.appendChild(li);
+
+            var tr = document.createElement("tr");
+            tr.appendChild(el("td", c.label));
+            tr.appendChild(el("td", count.format(c.n), "num"));
+            tr.appendChild(el("td", money.format(c.median), "num"));
+            tr.appendChild(el("td", money.format(c.mean), "num"));
+            tr.appendChild(el("td", pct(c.gap) + "%", "num"));
+            tbody.appendChild(tr);
+          });
+
+          function barRow(kind, value, label) {
+            var row = document.createElement("span");
+            row.className = "row";
+            var track = document.createElement("span");
+            track.className = "track";
+            var bar = document.createElement("span");
+            bar.className = "bar " + kind;
+            bar.style.width = (value / largestMax * 100).toFixed(2) + "%";
+            bar.setAttribute("role", "img");
+            bar.setAttribute("aria-label", label);
+            track.appendChild(bar);
+            row.appendChild(track);
+            row.appendChild(el("span", label, "value"));
+            return row;
+          }
+
+          $("intro").textContent = "Two questions, answered from the dataset. " +
+            count.format(totalRows) + " sales are in the file. Every number on this page is computed from " +
+            "data/college_town_home_sales.csv when the page loads.";
         })
-        .catch(function () { $("rule-text").textContent = "The city data could not be loaded."; });
+        .catch(function () {
+          fail("The data could not be loaded.");
+        });
     })();
   </script>
 </body>
