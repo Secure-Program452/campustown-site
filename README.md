@@ -1,6 +1,4 @@
-# [Your site's title]
-
-## Start here (delete this section before you submit)
+# [Campustown Site]
 
 This repository is your starting point for the Home Sales case. It already holds the dataset, its description sheet, project instructions for your AI coding agent, and outlines of the README and agent log that the case asks for.
 
@@ -32,7 +30,7 @@ _Replace this line with your site's question and audience, or a short descriptio
 
 ## Live site
 
-https://your-username.github.io/your-repo-name/
+https://secure-program452.github.io/campustown-site/
 
 ## Data notes
 
@@ -40,12 +38,9 @@ _Replace this line. Say which rows you left out and why, and how each figure on 
 
 ## Tools we used
 
-_Replace this line with your AI coding agent or agents, and any libraries and other tools you used._
+Claude Code on the web, Haiku 5.5
 
 ## Citation
 
 College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.
 
-## Who did what
-
-_For teams: replace this line with each member's name and what they did. If you worked alone, delete this section._
