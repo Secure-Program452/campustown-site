@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>College-town home sales: report</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
   <script>
     // Set the theme before the page paints, so there is no flash of the wrong mode.
     // A saved choice wins; otherwise follow the device setting.
@@ -296,6 +297,73 @@
     .col-bar { display: block; width: 100%; background: var(--bar); border-radius: 2px 2px 0 0; min-height: 2px; }
     .col-bar.top { background: var(--accent); }
     .col-label { font-size: 0.7rem; margin-top: 0.3rem; text-align: center; color: var(--muted); }
+
+    /* Explore section */
+    #explore .controls { margin-top: 1.25rem; }
+    .controls button {
+      font: inherit; font-size: 0.95rem; font-weight: 700; padding: 0.45rem 0.9rem;
+      border: 1px solid var(--line); border-radius: 6px; background: var(--toggle-bg); color: var(--toggle-ink); cursor: pointer;
+    }
+    .controls button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin: 1rem 0 0; }
+    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; }
+    .kpi .label { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .value { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    @media (max-width: 40rem) { .kpis { grid-template-columns: 1fr; } }
+    .sort {
+      font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+      text-transform: inherit; letter-spacing: inherit; font-weight: inherit;
+    }
+    .sort:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    th[aria-sort="ascending"]::after { content: " \25B2"; }
+    th[aria-sort="descending"]::after { content: " \25BC"; }
+
+    /* Range and feature filters */
+    .range { margin: 1rem 0 0; padding: 0.75rem 1rem 1rem; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+    .range legend { padding: 0 0.4rem; font-weight: 800; }
+    .range .slider { display: grid; gap: 0.3rem; margin-top: 0.75rem; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+    .range .slider input { width: 100%; accent-color: var(--accent); }
+    .range .sub { margin: 0.6rem 0 0; font-size: 0.85rem; color: var(--muted); }
+
+    /* Map and comparison */
+    #x-map { height: 22rem; border: 1px solid var(--line); border-radius: 8px; margin-top: 0.75rem; }
+    .x-marker { fill: var(--accent); stroke: var(--page); stroke-width: 2; }
+    .x-marker.is-selected { stroke: var(--ink); stroke-width: 4; }
+    :root[data-theme="dark"] .leaflet-tile-pane { filter: invert(0.9) hue-rotate(180deg); }
+    .compare td, .compare th { font-variant-numeric: tabular-nums; }
+
+    /* Narrow screens: every chart and table fits the screen width without sideways scrolling */
+    @media (max-width: 40rem) {
+      .slope, .scatter, .dumbbell { min-width: 0; }
+      .slope text, .scatter text, .dumbbell text { font-size: 15px; }
+      .slope-scroll, .table-scroll { overflow-x: visible; }
+      table { font-size: 0.78rem; }
+      th, td { padding: 0.45rem 0.3rem; }
+      th { font-size: 0.6rem; letter-spacing: 0.02em; }
+    }
+
+    /* Narrow screens: each table row becomes a stacked block, with every value labeled by its column heading */
+    @media (max-width: 40rem) {
+      table, thead, tbody, tr, th, td { display: block; width: 100%; }
+      thead { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+      tbody tr { border-top: 1px solid var(--line); padding: 0.4rem 0; }
+      td { display: grid; grid-template-columns: minmax(6.5rem, 40%) 1fr; gap: 0.5rem; align-items: baseline; padding: 0.25rem 0; border: 0; text-align: left; }
+      td::before { content: attr(data-label); font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+      td.num { text-align: left; }
+    }
+
+    /* Narrow screens: the Explore tables fit without sideways scrolling */
+    @media (max-width: 40rem) {
+      #explore table { font-size: 0.8rem; }
+      #explore th, #explore td { padding: 0.45rem 0.35rem; }
+      #explore th { font-size: 0.62rem; letter-spacing: 0.02em; }
+      #explore .table-scroll { overflow-x: visible; }
+    }
+
+    /* Data and methods */
+    .methods h3 { margin: 1.5rem 0 0.4rem; font-size: 1.05rem; font-weight: 800; }
+    .methods p { margin: 0 0 0.8rem; max-width: 46rem; }
+    .methods code { font-size: 0.9em; }
 
     /* Insights section */
     .insights h3 { margin: 2rem 0 0.5rem; font-size: 1.15rem; font-weight: 800; line-height: 1.3; }
@@ -596,6 +664,159 @@
       </div>
     </section>
 
+    <section class="question" id="explore" aria-labelledby="explore-title">
+      <h2 id="explore-title">Explore the sales</h2>
+      <p class="method">Method: these filters change only this section. Questions 1 to 10 keep their own fixed settings. Prices always follow the rule from $10,000 to $5,000,000, both ends included. Days on market uses only rows with both a list date and a contract date. A blank is never counted as zero or as "no".</p>
+      <div class="controls">
+        <label>Location
+          <select id="x-loc"></select>
+        </label>
+        <label>Sale year
+          <select id="x-year"></select>
+        </label>
+        <label>Bedrooms
+          <select id="x-beds"></select>
+        </label>
+        <label>Lowest price
+          <input type="number" id="x-pmin" min="0" step="1000" inputmode="numeric" placeholder="10000">
+        </label>
+        <label>Highest price
+          <input type="number" id="x-pmax" min="0" step="1000" inputmode="numeric" placeholder="5000000">
+        </label>
+        <button type="button" id="x-reset">Reset filters</button>
+      </div>
+
+      <div class="controls">
+        <label>Garage
+          <select id="x-garage"></select>
+        </label>
+        <label>Basement
+          <select id="x-basement"></select>
+        </label>
+        <label>Fireplace
+          <select id="x-fireplace"></select>
+        </label>
+      </div>
+
+      <fieldset class="range">
+        <legend>Living area (square feet)</legend>
+        <div class="controls">
+          <label>Lowest
+            <input type="number" id="x-la-nmin" min="0" step="10" inputmode="numeric">
+          </label>
+          <label>Highest
+            <input type="number" id="x-la-nmax" min="0" step="10" inputmode="numeric">
+          </label>
+        </div>
+        <label class="slider">Lowest
+          <input type="range" id="x-la-smin" min="0" max="10" step="10">
+        </label>
+        <label class="slider">Highest
+          <input type="range" id="x-la-smax" min="0" max="10" step="10">
+        </label>
+        <p class="sub" id="x-la-note"></p>
+      </fieldset>
+
+      <fieldset class="range">
+        <legend>Distance to campus (miles)</legend>
+        <div class="controls">
+          <label>Lowest
+            <input type="number" id="x-mi-nmin" min="0" step="0.1" inputmode="decimal">
+          </label>
+          <label>Highest
+            <input type="number" id="x-mi-nmax" min="0" step="0.1" inputmode="decimal">
+          </label>
+        </div>
+        <label class="slider">Lowest
+          <input type="range" id="x-mi-smin" min="0" max="10" step="0.1">
+        </label>
+        <label class="slider">Highest
+          <input type="range" id="x-mi-smax" min="0" max="10" step="0.1">
+        </label>
+        <p class="sub" id="x-mi-note"></p>
+      </fieldset>
+
+      <fieldset class="range">
+        <legend>Year built</legend>
+        <div class="controls">
+          <label>Lowest
+            <input type="number" id="x-yb-nmin" min="0" step="1" inputmode="numeric">
+          </label>
+          <label>Highest
+            <input type="number" id="x-yb-nmax" min="0" step="1" inputmode="numeric">
+          </label>
+        </div>
+        <label class="slider">Lowest
+          <input type="range" id="x-yb-smin" min="0" max="10" step="1">
+        </label>
+        <label class="slider">Highest
+          <input type="range" id="x-yb-smax" min="0" max="10" step="1">
+        </label>
+        <p class="sub" id="x-yb-note"></p>
+      </fieldset>
+
+      <p class="answer" id="x-summary" aria-live="polite">Loading the data…</p>
+      <div class="kpis">
+        <div class="kpi"><div class="label">Sales</div><div class="value" id="x-sales">…</div></div>
+        <div class="kpi"><div class="label">Median sale price</div><div class="value" id="x-median">…</div></div>
+        <div class="kpi"><div class="label">Median days on market</div><div class="value" id="x-dom">…</div></div>
+      </div>
+
+      <div class="card" aria-labelledby="x-map-title">
+        <h3 id="x-map-title">Map of campus areas and cities</h3>
+        <p class="sub">Each circle sits at the median latitude and longitude of its own sales, not at an official location. The larger circles are campus areas. Select a circle to filter this section to that location. The Location menu does the same from the keyboard.</p>
+        <div id="x-map" role="region" aria-label="Map of campus areas and cities"></div>
+        <p class="sub" id="x-map-note"></p>
+      </div>
+
+      <div class="card" aria-labelledby="x-compare-title">
+        <h3 id="x-compare-title">Compare two locations</h3>
+        <p class="sub">Uses the filters above, except location. Choose any campus area or city for each side.</p>
+        <div class="controls">
+          <label>First
+            <select id="x-cmp-a"></select>
+          </label>
+          <label>Second
+            <select id="x-cmp-b"></select>
+          </label>
+        </div>
+        <div class="table-scroll">
+          <table class="compare">
+            <thead>
+              <tr>
+                <th scope="col">Measure</th>
+                <th scope="col" class="num" id="x-cmp-ah">First</th>
+                <th scope="col" class="num" id="x-cmp-bh">Second</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Sales</td><td class="num" id="x-ca-sales">…</td><td class="num" id="x-cb-sales">…</td></tr>
+              <tr><td>Median sale price</td><td class="num" id="x-ca-median">…</td><td class="num" id="x-cb-median">…</td></tr>
+              <tr><td>Median days on market</td><td class="num" id="x-ca-dom">…</td><td class="num" id="x-cb-dom">…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" aria-labelledby="x-table-title">
+        <h3 id="x-table-title">Results by city</h3>
+        <p class="sub">Only cities with at least one matching sale. Select a column heading to sort it.</p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" aria-sort="none"><button type="button" class="sort" data-key="label">City</button></th>
+                <th scope="col" class="num" aria-sort="descending"><button type="button" class="sort" data-key="n">Sales</button></th>
+                <th scope="col" class="num" aria-sort="none"><button type="button" class="sort" data-key="med">Median sale price</button></th>
+                <th scope="col" class="num" aria-sort="none"><button type="button" class="sort" data-key="dom">Median days on market</button></th>
+              </tr>
+            </thead>
+            <tbody id="x-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <section class="question insights" aria-labelledby="insights-title">
       <h2 id="insights-title">Insights</h2>
 
@@ -630,12 +851,35 @@
       <p>Some things were harder with the agent. The publish to GitHub Pages failed after a merge, and re-running the job did not fix it, because the first attempt's artifact was still there. A fresh run from the main branch passed. A notebook would not have had that problem, but it would not have published anything either.</p>
       <p>I prefer the agent for building and checking the site, and a notebook for exploring a new question. In a notebook I see each intermediate number before I decide what to ask next, which is how I would find a problem like the impossible prices. I would still check every number against a second calculation, whichever method I use.</p>
     </section>
+    <section class="question methods" id="methods" aria-labelledby="methods-title">
+      <h2 id="methods-title">Data and methods</h2>
+      <p>Dataset: College-town home sales dataset, version 1.0 (2026), University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Collected in March 2026 from public property listings across college towns. The file is <code>data/college_town_home_sales.csv</code>. Values are as reported by the collection source and have not been checked against county records.</p>
+
+      <h3>Price rule</h3>
+      <p>A sale counts toward a price-based answer only when its sale_price is from $10,000 to $5,000,000, both ends included. Sales outside that range stay in the file and are described in Insights P1. Question 2 is the one question that uses all rows, by design.</p>
+
+      <h3>Days on market</h3>
+      <p>Days on market = contract_date minus list_date, in days. Only rows with both dates are used. A blank date is never treated as zero.</p>
+
+      <h3>Missing values</h3>
+      <p>A blank is never treated as zero or as "no". A living area of 0 is treated as missing. In Explore, a range filter leaves out rows with a missing value only when that range has been narrowed from its full span. Basement and fireplace have blanks in the source, and those count as Unknown. Garage has no blanks in the source.</p>
+
+      <h3>Medians, rounding and duplicates</h3>
+      <p>Medians are used unless a question asks for a mean. Prices are rounded to whole dollars, and other values to one decimal place. Rows that share a street address are not removed; listing_id is the row key.</p>
+
+      <h3>Map positions</h3>
+      <p>Each campus area and city is placed at the median latitude and longitude of its own sales. These are not official campus or city coordinates. The map uses Leaflet and OpenStreetMap tiles.</p>
+
+      <h3>Chart types in Q1 to Q10</h3>
+      <p>Horizontal bar charts (Q1, Q5, Q6, Q7, Q8); a scatter plot (Q2); a slope chart (Q3); a dumbbell chart (Q4); and column charts (Q9 by month, Q10 by distance band). That is five chart types across the ten questions.</p>
+    </section>
   </main>
 
   <footer class="wrap">
     <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
   </footer>
 
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
   <script>
     (function () {
       // ---- Light and dark mode toggle ----
@@ -1208,15 +1452,29 @@
 
           // ---- Q7 to Q10: answers that follow the visitor's settings ----
           var iBeds = header.indexOf("beds"), iMiles = header.indexOf("miles_to_campus");
+          var iLiving = header.indexOf("living_area_sqft"), iYearBuilt = header.indexOf("year_built");
+          var iGarage = header.indexOf("has_garage"), iBasement = header.indexOf("has_basement"), iFire = header.indexOf("has_fireplace");
+          var iLat = header.indexOf("latitude"), iLon = header.indexOf("longitude");
+          // 1 becomes "yes", 0 becomes "no", and a blank becomes "unknown".
+          function featureValue(v) { return v === "1" ? "yes" : (v === "0" ? "no" : "unknown"); }
+          function numOrNaN(v) { return v === "" ? NaN : Number(v); }
           var recs = [];
           for (var k = 1; k < lines.length; k++) {
             var f4 = splitCsvLine(lines[k]);
+            var living = numOrNaN(f4[iLiving]);
             recs.push({
               city: f4[iCity] + ", " + f4[iState],
               uni: f4[iUni],
               price: Number(f4[iPrice]),
-              beds: f4[iBeds] === "" ? NaN : Number(f4[iBeds]),
-              miles: f4[iMiles] === "" ? NaN : Number(f4[iMiles]),
+              beds: numOrNaN(f4[iBeds]),
+              miles: numOrNaN(f4[iMiles]),
+              living: living > 0 ? living : NaN,
+              year: numOrNaN(f4[iYearBuilt]),
+              garage: featureValue(f4[iGarage]),
+              basement: featureValue(f4[iBasement]),
+              fireplace: featureValue(f4[iFire]),
+              lat: Number(f4[iLat]),
+              lon: Number(f4[iLon]),
               list: f4[iList],
               contract: f4[iContract],
               sale: f4[iSale]
@@ -1440,6 +1698,359 @@
           renderQ9();
           renderQ10();
 
+          // ---- Explore: filters, ranges, key numbers, map, comparison and sortable results (Q1 to Q10 are not affected) ----
+          var xLoc = $("x-loc"), xYear = $("x-year"), xBeds = $("x-beds"), xMin = $("x-pmin"), xMax = $("x-pmax");
+          var xGarage = $("x-garage"), xBasement = $("x-basement"), xFire = $("x-fireplace");
+          var xCmpA = $("x-cmp-a"), xCmpB = $("x-cmp-b");
+          var xSummary = $("x-summary"), xTable = $("x-table");
+          var xSort = { key: "n", dir: -1 };
+          var CMP_DEFAULT_A = "u:University of Illinois Urbana-Champaign", CMP_DEFAULT_B = "u:University of Michigan";
+          var FEATURE_NAMES = { garage: "garage", basement: "basement", fireplace: "fireplace" };
+          var FEATURE_LABELS = { yes: "Yes", no: "No", unknown: "Unknown" };
+
+          function addOpt(parent, value, text) {
+            var o = document.createElement("option");
+            o.value = value; o.textContent = text; parent.appendChild(o);
+          }
+          function fillLocations(sel, withAll) {
+            if (withAll) { addOpt(sel, "all", "All campus areas and cities"); }
+            var gU = document.createElement("optgroup"); gU.label = "Campus area";
+            sortedUnique(recs.map(function (r) { return r.uni; })).forEach(function (u) { addOpt(gU, "u:" + u, u); });
+            sel.appendChild(gU);
+            var gC = document.createElement("optgroup"); gC.label = "City";
+            sortedUnique(recs.map(function (r) { return r.city; })).forEach(function (c) { addOpt(gC, "c:" + c, c); });
+            sel.appendChild(gC);
+          }
+          function locName(v) {
+            return (v.indexOf("u:") === 0 || v.indexOf("c:") === 0) ? v.slice(2) : "All campus areas and cities";
+          }
+          fillLocations(xLoc, true);
+          fillLocations(xCmpA, false);
+          fillLocations(xCmpB, false);
+          xCmpA.value = CMP_DEFAULT_A;
+          xCmpB.value = CMP_DEFAULT_B;
+          addOpt(xYear, "all", "All years");
+          sortedUnique(recs.filter(function (r) { return r.sale; }).map(function (r) { return r.sale.slice(0, 4); })).forEach(function (y) {
+            addOpt(xYear, y, y);
+          });
+          addOpt(xBeds, "any", "Any");
+          [1, 2, 3, 4].forEach(function (n) { addOpt(xBeds, String(n), String(n)); });
+          addOpt(xBeds, "5+", "5 or more");
+          [xGarage, xBasement, xFire].forEach(function (s) {
+            addOpt(s, "any", "Any"); addOpt(s, "yes", "Yes"); addOpt(s, "no", "No"); addOpt(s, "unknown", "Unknown");
+          });
+
+          // Range filters: a slider and a number box for each end, kept in step.
+          function dataValues(field) {
+            return recs.map(function (r) { return r[field]; }).filter(function (v) { return !isNaN(v); });
+          }
+          function rangeObj(key, field, defLo, defHi, sMax, step, note) {
+            var R = {
+              key: key, field: field, defLo: defLo, defHi: defHi, sMax: sMax,
+              nmin: $("x-" + key + "-nmin"), nmax: $("x-" + key + "-nmax"),
+              smin: $("x-" + key + "-smin"), smax: $("x-" + key + "-smax"), note: $("x-" + key + "-note")
+            };
+            [R.smin, R.smax].forEach(function (s) { s.min = String(defLo); s.max = String(sMax); s.step = String(step); });
+            R.nmin.value = String(defLo); R.nmax.value = String(defHi);
+            R.smin.value = String(defLo); R.smax.value = String(defHi);
+            R.note.textContent = note;
+            return R;
+          }
+          var livingVals = dataValues("living").sort(function (a, b) { return a - b; });
+          var livingP99 = livingVals[Math.floor(livingVals.length * 0.99)];
+          var livingSliderMax = Math.ceil(livingP99 / 100) * 100;
+          var milesVals = dataValues("miles");
+          var milesMax = Math.max.apply(null, milesVals);
+          var yearVals = dataValues("year");
+          var yearMin = Math.min.apply(null, yearVals), yearMax = Math.max.apply(null, yearVals);
+          var RANGES = [
+            rangeObj("la", "living", 0, livingVals[livingVals.length - 1], livingSliderMax, 10,
+              "The slider runs from 0 to " + count.format(livingSliderMax) + " square feet; type a larger value to go beyond it. Blank and zero living areas are left out only when this range is narrowed."),
+            rangeObj("mi", "miles", 0, milesMax, milesMax, 0.1,
+              "Straight-line distance from the campus. Blank values are left out only when this range is narrowed."),
+            rangeObj("yb", "year", yearMin, yearMax, yearMax, 1,
+              "Blank years are left out only when this range is narrowed.")
+          ];
+
+          // Start from the address, if it holds filter settings (shared links).
+          var qsIn = new URLSearchParams(location.search);
+          function setFromUrl(sel, key) {
+            var v = qsIn.get(key);
+            if (v === null) { return; }
+            var ok = Array.prototype.some.call(sel.options, function (o) { return o.value === v; });
+            if (ok) { sel.value = v; }
+          }
+          setFromUrl(xLoc, "loc"); setFromUrl(xYear, "year"); setFromUrl(xBeds, "beds");
+          setFromUrl(xGarage, "garage"); setFromUrl(xBasement, "basement"); setFromUrl(xFire, "fireplace");
+          setFromUrl(xCmpA, "a"); setFromUrl(xCmpB, "b");
+          if (qsIn.get("pmin") !== null) { xMin.value = qsIn.get("pmin"); }
+          if (qsIn.get("pmax") !== null) { xMax.value = qsIn.get("pmax"); }
+          RANGES.forEach(function (R) {
+            ["min", "max"].forEach(function (which) {
+              var v = Number(qsIn.get(R.key + "_" + which));
+              if (qsIn.get(R.key + "_" + which) === null || isNaN(v)) { return; }
+              (which === "min" ? R.nmin : R.nmax).value = String(v);
+              (which === "min" ? R.smin : R.smax).value = String(Math.min(Math.max(v, Number(R.smin.min)), Number(R.smin.max)));
+            });
+          });
+
+          // Slider moves the number box; typing in the number box moves the slider.
+          function bindRange(R) {
+            R.smin.addEventListener("input", function () {
+              if (Number(R.smin.value) > Number(R.smax.value)) { R.smin.value = R.smax.value; }
+              R.nmin.value = R.smin.value; renderExplore();
+            });
+            R.smax.addEventListener("input", function () {
+              if (Number(R.smax.value) < Number(R.smin.value)) { R.smax.value = R.smin.value; }
+              R.nmax.value = R.smax.value; renderExplore();
+            });
+            R.nmin.addEventListener("input", function () {
+              var v = amountInput(R.nmin);
+              if (v !== null) { R.smin.value = String(Math.min(Math.max(v, Number(R.smin.min)), Number(R.smin.max))); }
+              renderExplore();
+            });
+            R.nmax.addEventListener("input", function () {
+              var v = amountInput(R.nmax);
+              if (v !== null) { R.smax.value = String(Math.min(Math.max(v, Number(R.smax.min)), Number(R.smax.max))); }
+              renderExplore();
+            });
+          }
+          RANGES.forEach(bindRange);
+
+          // Keep the current filter settings in the address, so a copied link shows the same view.
+          function writeUrl() {
+            var parts = [];
+            function add(k, v) { parts.push(k + "=" + encodeURIComponent(v)); }
+            if (xLoc.value !== "all") { add("loc", xLoc.value); }
+            if (xYear.value !== "all") { add("year", xYear.value); }
+            if (xBeds.value !== "any") { add("beds", xBeds.value); }
+            if (xMin.value.trim() !== "") { add("pmin", xMin.value.trim()); }
+            if (xMax.value.trim() !== "") { add("pmax", xMax.value.trim()); }
+            RANGES.forEach(function (R) {
+              var L = rangeLimits(R);
+              if (L.active) { add(R.key + "_min", L.lo); add(R.key + "_max", L.hi); }
+            });
+            [["garage", xGarage], ["basement", xBasement], ["fireplace", xFire]].forEach(function (p) {
+              if (p[1].value !== "any") { add(p[0], p[1].value); }
+            });
+            if (xCmpA.value !== CMP_DEFAULT_A) { add("a", xCmpA.value); }
+            if (xCmpB.value !== CMP_DEFAULT_B) { add("b", xCmpB.value); }
+            try { history.replaceState(null, "", location.pathname + (parts.length ? "?" + parts.join("&") : "")); } catch (e) { /* address bar not writable */ }
+          }
+
+          function rangeLimits(R) {
+            var lo = amountInput(R.nmin), hi = amountInput(R.nmax);
+            lo = lo === null ? R.defLo : lo;
+            hi = hi === null ? R.defHi : hi;
+            return { R: R, lo: lo, hi: hi, active: lo > R.defLo || hi < R.defHi, invalid: lo > hi };
+          }
+
+          // Sales that match the filters. The price scope always applies. `loc` overrides the location filter.
+          function xFiltered(loc) {
+            if (loc === undefined) { loc = xLoc.value; }
+            var lo = amountInput(xMin), hi = amountInput(xMax);
+            var a = Math.max(lo === null ? MIN_VALID : lo, MIN_VALID);
+            var b = Math.min(hi === null ? MAX_VALID : hi, MAX_VALID);
+            var yr = xYear.value, bd = xBeds.value;
+            var limits = RANGES.map(rangeLimits);
+            var feats = [["garage", xGarage.value], ["basement", xBasement.value], ["fireplace", xFire.value]]
+              .filter(function (f) { return f[1] !== "any"; });
+            var rows = [];
+            recs.forEach(function (r) {
+              if (!(r.price >= a && r.price <= b)) { return; }
+              if (loc.indexOf("u:") === 0 && r.uni !== loc.slice(2)) { return; }
+              if (loc.indexOf("c:") === 0 && r.city !== loc.slice(2)) { return; }
+              if (yr !== "all" && (r.sale || "").slice(0, 4) !== yr) { return; }
+              if (bd === "5+") { if (!(r.beds >= 5)) { return; } }
+              else if (bd !== "any" && r.beds !== Number(bd)) { return; }
+              for (var i = 0; i < limits.length; i++) {
+                var L = limits[i];
+                if (L.active) {
+                  var v = r[L.R.field];
+                  if (isNaN(v) || v < L.lo || v > L.hi) { return; }
+                }
+              }
+              for (var j = 0; j < feats.length; j++) {
+                if (r[feats[j][0]] !== feats[j][1]) { return; }
+              }
+              rows.push(r);
+            });
+            return {
+              rows: rows, a: a, b: b, limits: limits, feats: feats,
+              invalid: a > b || limits.some(function (L) { return L.invalid; })
+            };
+          }
+          function rangeText(L) {
+            if (L.R.key === "la") { return "living area from " + count.format(L.lo) + " to " + count.format(L.hi) + " square feet"; }
+            if (L.R.key === "mi") { return "distance to campus from " + L.lo.toFixed(1) + " to " + L.hi.toFixed(1) + " miles"; }
+            return "year built from " + L.lo + " to " + L.hi;
+          }
+          function syncSortHeads() {
+            document.querySelectorAll("#explore .sort").forEach(function (btn) {
+              var on = btn.getAttribute("data-key") === xSort.key;
+              btn.closest("th").setAttribute("aria-sort", on ? (xSort.dir === 1 ? "ascending" : "descending") : "none");
+            });
+          }
+          function renderCompare() {
+            [["a", xCmpA], ["b", xCmpB]].forEach(function (pair) {
+              var side = pair[0], sel = pair[1];
+              var f = xFiltered(sel.value);
+              $("x-cmp-" + side + "h").textContent = locName(sel.value);
+              var prices = f.rows.map(function (r) { return r.price; }).sort(function (x, y) { return x - y; });
+              var days = [];
+              f.rows.forEach(function (r) {
+                if (r.list && r.contract) { days.push((Date.parse(r.contract) - Date.parse(r.list)) / 86400000); }
+              });
+              days.sort(function (x, y) { return x - y; });
+              $("x-c" + side + "-sales").textContent = f.invalid ? "—" : count.format(f.rows.length);
+              $("x-c" + side + "-median").textContent = (f.invalid || !prices.length) ? "—" : money.format(median(prices));
+              $("x-c" + side + "-dom").textContent = (f.invalid || !days.length) ? "—" : median(days).toFixed(1) + " days";
+            });
+          }
+          function updateMapSelection() {
+            Object.keys(mapMarkers).forEach(function (k) {
+              var el = mapMarkers[k].getElement ? mapMarkers[k].getElement() : null;
+              if (el) { el.classList.toggle("is-selected", k === xLoc.value); }
+            });
+          }
+          function renderExplore() {
+            writeUrl();
+            var f = xFiltered();
+            updateMapSelection();
+            renderCompare();
+            if (f.invalid) {
+              xSummary.textContent = "A lowest value is above its highest value. Change one of them.";
+              $("x-sales").textContent = "—"; $("x-median").textContent = "—"; $("x-dom").textContent = "—";
+              xTable.innerHTML = "";
+              return;
+            }
+            var prices = f.rows.map(function (r) { return r.price; }).sort(function (x, y) { return x - y; });
+            var days = [];
+            f.rows.forEach(function (r) {
+              if (r.list && r.contract) { days.push((Date.parse(r.contract) - Date.parse(r.list)) / 86400000); }
+            });
+            days.sort(function (x, y) { return x - y; });
+            $("x-sales").textContent = count.format(f.rows.length);
+            $("x-median").textContent = prices.length ? money.format(median(prices)) : "—";
+            $("x-dom").textContent = days.length ? median(days).toFixed(1) + " days" : "—";
+
+            var parts = [];
+            parts.push(xLoc.value === "all" ? "all campus areas and cities" : (xLoc.value.indexOf("u:") === 0 ? "campus area " : "city ") + locName(xLoc.value));
+            parts.push(xYear.value === "all" ? "all sale years" : "sales in " + xYear.value);
+            parts.push(xBeds.value === "any" ? "any number of bedrooms"
+              : (xBeds.value === "5+" ? "5 or more bedrooms" : xBeds.value + (xBeds.value === "1" ? " bedroom" : " bedrooms")));
+            f.limits.forEach(function (L) { if (L.active) { parts.push(rangeText(L)); } });
+            f.feats.forEach(function (x) { parts.push(FEATURE_NAMES[x[0]] + ": " + FEATURE_LABELS[x[1]]); });
+            xSummary.textContent = f.rows.length
+              ? count.format(f.rows.length) + " sales match: " + parts.join(", ") +
+                ", with prices from " + money.format(f.a) + " to " + money.format(f.b) + " (both ends included)." +
+                (f.b < (amountInput(xMax) === null ? MAX_VALID : amountInput(xMax)) ? " Prices above $5,000,000 are never counted." : "")
+              : "No sales match these filters.";
+
+            var groups = {};
+            f.rows.forEach(function (r) {
+              var g = groups[r.city] = groups[r.city] || { label: r.city, prices: [], days: [] };
+              g.prices.push(r.price);
+              if (r.list && r.contract) { g.days.push((Date.parse(r.contract) - Date.parse(r.list)) / 86400000); }
+            });
+            var table = Object.keys(groups).map(function (k) {
+              var g = groups[k];
+              g.prices.sort(function (x, y) { return x - y; });
+              g.days.sort(function (x, y) { return x - y; });
+              return { label: g.label, n: g.prices.length, med: median(g.prices), dom: g.days.length ? median(g.days) : NaN };
+            });
+            var key = xSort.key, dir = xSort.dir;
+            function v(c) { return key === "label" ? c.label : (isNaN(c[key]) ? -Infinity : c[key]); }
+            table.sort(function (p, q) {
+              var vp = v(p), vq = v(q);
+              if (vp < vq) { return -dir; }
+              if (vp > vq) { return dir; }
+              return p.label < q.label ? -1 : 1;
+            });
+            xTable.innerHTML = "";
+            table.forEach(function (c) {
+              var tr = document.createElement("tr");
+              tr.appendChild(el("td", c.label));
+              tr.appendChild(el("td", count.format(c.n), "num"));
+              tr.appendChild(el("td", money.format(c.med), "num"));
+              tr.appendChild(el("td", isNaN(c.dom) ? "—" : c.dom.toFixed(1), "num"));
+              xTable.appendChild(tr);
+            });
+            syncSortHeads();
+            labelTables();
+          }
+
+          // Map: each campus area and city sits at the median latitude and longitude of its sales.
+          var mapMarkers = {};
+          var mapNote = $("x-map-note");
+          // The map starts once the page has loaded, so the filters never wait for the map library.
+          function initMap() {
+          if (typeof L === "undefined") {
+            mapNote.textContent = "The map needs the Leaflet library, which did not load. The filters above still work.";
+          } else {
+            var map = L.map("x-map", { scrollWheelZoom: false });
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+              maxZoom: 18, attribution: "&copy; OpenStreetMap contributors"
+            }).addTo(map);
+            var byUni = {}, byCity = {};
+            recs.forEach(function (r) {
+              if (isNaN(r.lat) || isNaN(r.lon)) { return; }
+              (byUni[r.uni] = byUni[r.uni] || []).push(r);
+              (byCity[r.city] = byCity[r.city] || []).push(r);
+            });
+            var bounds = [];
+            function addMarker(value, group, label, radius) {
+              var lats = group.map(function (r) { return r.lat; }).sort(function (a, b) { return a - b; });
+              var lons = group.map(function (r) { return r.lon; }).sort(function (a, b) { return a - b; });
+              var ll = [median(lats), median(lons)];
+              bounds.push(ll);
+              var m = L.circleMarker(ll, { radius: radius, className: "x-marker" }).addTo(map);
+              m.bindTooltip(label + ": " + count.format(group.length) + " sales in the data");
+              m.on("click", function () { xLoc.value = value; renderExplore(); });
+              mapMarkers[value] = m;
+            }
+            Object.keys(byUni).forEach(function (u) { addMarker("u:" + u, byUni[u], u, 10); });
+            Object.keys(byCity).forEach(function (c) { addMarker("c:" + c, byCity[c], c, 6); });
+            map.fitBounds(bounds, { padding: [24, 24] });
+          }
+          updateMapSelection();
+          }
+          if (document.readyState === "complete") { initMap(); } else { window.addEventListener("load", initMap); }
+
+          // Label each table cell with its column heading (used by the stacked phone layout).
+          function labelTables() {
+            document.querySelectorAll("table").forEach(function (t) {
+              var heads = Array.prototype.map.call(t.querySelectorAll("thead th"), function (th) { return th.textContent.trim(); });
+              t.querySelectorAll("tbody tr").forEach(function (tr) {
+                Array.prototype.forEach.call(tr.children, function (td, i) { td.setAttribute("data-label", heads[i] || ""); });
+              });
+            });
+          }
+          // Filter controls
+          [xLoc, xYear, xBeds, xGarage, xBasement, xFire, xCmpA, xCmpB].forEach(function (s) {
+            s.addEventListener("change", renderExplore);
+          });
+          [xMin, xMax].forEach(function (s) { s.addEventListener("input", renderExplore); });
+          $("x-reset").addEventListener("click", function () {
+            xLoc.value = "all"; xYear.value = "all"; xBeds.value = "any";
+            xMin.value = ""; xMax.value = "";
+            xGarage.value = "any"; xBasement.value = "any"; xFire.value = "any";
+            RANGES.forEach(function (R) {
+              R.nmin.value = String(R.defLo); R.nmax.value = String(R.defHi);
+              R.smin.value = String(R.defLo); R.smax.value = String(R.defHi);
+            });
+            renderExplore();
+          });
+          document.querySelectorAll("#explore .sort").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var key = btn.getAttribute("data-key");
+              if (xSort.key === key) { xSort.dir = -xSort.dir; }
+              else { xSort.key = key; xSort.dir = key === "label" ? 1 : -1; }
+              renderExplore();
+            });
+          });
+          renderExplore();
+
           // ---- Insights P1: effect of the valid-price rule ----
           var allP = [];
           Object.keys(groups).forEach(function (k) { allP = allP.concat(groups[k]); });
@@ -1496,6 +2107,7 @@
           markTop(qb, ".bar");
           markTop(q6c, ".bar");
 
+          labelTables();
           $("intro").textContent = "Answers to the questions below, computed from the dataset. " +
             count.format(totalRows) + " sales are in the file. Every number on this page is computed from " +
             "data/college_town_home_sales.csv when the page loads.";
