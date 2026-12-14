@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>College-town home sales: report</title>
   <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Source+Serif+4:wght@600;700;800&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
   <script>
     // Set the theme before the page paints, so there is no flash of the wrong mode.
@@ -28,6 +31,11 @@
     /* Site palette: three colors only. Light and dark modes use the same three colors,
        swapped, so every pair of text and background keeps strong contrast. */
     :root {
+      /* Typography: Inter for body text and captions, Source Serif 4 for headings (both free, from Google Fonts). */
+      --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-head: "Source Serif 4", Georgia, "Times New Roman", serif;
+      /* Chevron for the dropdown boxes, drawn in the text color of each mode. */
+      --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23414040' stroke-width='2'/%3E%3C/svg%3E");
       /* Light: bone page, stone text, grey for lines and secondary text. */
       --page: #fffbea;
       --ink: #414040;
@@ -52,6 +60,7 @@
       --down: #B4441C;
     }
     :root[data-theme="dark"] {
+      --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fffbea' stroke-width='2'/%3E%3C/svg%3E");
       /* Dark: stone page, bone text, grey cards. */
       --page: #414040;
       --ink: #fffbea;
@@ -79,7 +88,7 @@
       margin: 0;
       background: var(--page);
       color: var(--ink);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: var(--font-body);
       line-height: 1.5;
     }
     .wrap { max-width: 60rem; margin: 0 auto; padding: 0 1rem; }
@@ -158,14 +167,14 @@
     /* Hero */
     .hero { background: var(--hero-bg); color: var(--hero-ink); padding: 2.5rem 0 2.5rem; margin-top: 0.75rem; }
     .eyebrow { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
-    h1 { margin: 0.6rem 0 1rem; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; font-weight: 700; }
+    h1 { margin: 0.6rem 0 1rem; font-family: var(--font-head); font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; font-weight: 700; }
     .lede { margin: 0; max-width: 42rem; font-size: 1.1rem; }
 
     /* Sections */
     section.question { padding: 2.5rem 0 0.5rem; }
-    h2 { margin: 0 0 1rem; font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.2; font-weight: 800; }
-    .answer { margin: 0; font-size: 1.15rem; color: var(--accent); font-weight: 600; }
-    .method { margin: 0.75rem 0 0; font-size: 0.9rem; color: var(--muted); }
+    h2 { margin: 0 0 1rem; font-family: var(--font-head); font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.2; font-weight: 700; }
+    .answer { margin: 0; font-size: 1.15rem; color: var(--accent); font-weight: 600; line-height: 1.55; }
+    .method { margin: 0.75rem 0 0; font-size: 0.9rem; color: var(--muted); line-height: 1.6; }
     .card {
       margin-top: 1.5rem;
       background: var(--surface);
@@ -174,7 +183,7 @@
       box-shadow: 0 1px 3px var(--shadow);
       padding: 1rem 1.25rem 1.25rem;
     }
-    .card h3 { margin: 0 0 0.25rem; font-size: 1rem; font-weight: 800; }
+    .card h3 { margin: 0 0 0.25rem; font-family: var(--font-head); font-size: 1.1rem; font-weight: 700; }
     .card .sub { margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--muted); }
 
     /* Bar charts */
@@ -253,7 +262,7 @@
     .scatter .equal { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
     .scatter .dot { fill: var(--bar); stroke: var(--ink); stroke-width: 1; }
     .scatter .dot.top { fill: var(--accent); stroke: var(--accent); }
-    .scatter .top-label { fill: var(--accent); font-weight: 700; }
+    .scatter .top-label { fill: var(--accent); font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 
     /* Dumbbell (Q4): 2024 hollow dot, 2025 filled dot */
     .dumbbell .conn { stroke: var(--line); stroke-width: 2; }
@@ -298,7 +307,20 @@
       background: var(--surface);
       color: var(--ink);
     }
+    .controls select {
+      appearance: none; -webkit-appearance: none; padding-right: 2.2rem;
+      background-image: var(--chev); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 0.7rem auto;
+    }
+    .controls input, .controls select, .palette-btn, .theme-toggle { transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s; }
+    .controls input:hover, .controls select:hover { border-color: var(--accent); }
+    .controls input:focus, .controls select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
     .controls input:focus-visible, .controls select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .controls button:hover, .theme-toggle:hover, .palette-btn:hover {
+      background: var(--accent); color: var(--page); border-color: var(--accent); cursor: pointer;
+    }
+    .theme-toggle:focus, .palette-btn:focus, .controls button:focus { outline: none; box-shadow: 0 0 0 3px var(--accent); }
+    .theme-toggle:focus-visible, .palette-btn:focus-visible, .controls button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .sort:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
     /* Column chart (Q9 months, Q10 distances) */
     .cols { display: grid; grid-template-columns: repeat(var(--n, 12), minmax(0, 1fr)); gap: 6px; align-items: end; height: 15rem; margin-top: 0.5rem; }
@@ -326,8 +348,34 @@
       text-transform: inherit; letter-spacing: inherit; font-weight: inherit;
     }
     .sort:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-    th[aria-sort="ascending"]::after { content: " \25B2"; }
-    th[aria-sort="descending"]::after { content: " \25BC"; }
+    /* Sort icons: a pair of triangles. Faint when the column is not sorted; the active one is solid. */
+    th[aria-sort]::after {
+      content: ""; display: inline-block; width: 0.75em; height: 0.75em; margin-left: 0.4em; vertical-align: -0.05em;
+      background-color: currentColor; opacity: 0.35;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0L9 4H1zM1 6h8L5 10z'/%3E%3C/svg%3E") center / contain no-repeat;
+              mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0L9 4H1zM1 6h8L5 10z'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+    th[aria-sort="ascending"]::after, th[aria-sort="descending"]::after { opacity: 1; }
+    th[aria-sort="ascending"]::after {
+      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0L9 4H1z'/%3E%3C/svg%3E");
+              mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0L9 4H1z'/%3E%3C/svg%3E");
+    }
+    th[aria-sort="descending"]::after {
+      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 4h8L5 10z'/%3E%3C/svg%3E");
+              mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 4h8L5 10z'/%3E%3C/svg%3E");
+    }
+    .sort:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    /* Tooltip: the site's own style, inverted from the page so it reads in both modes */
+    .tip {
+      position: fixed; z-index: 50; pointer-events: none; max-width: 18rem;
+      background: var(--ink); color: var(--page); font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; line-height: 1.4;
+      padding: 0.4rem 0.6rem; border-radius: 6px; box-shadow: 0 4px 14px var(--shadow);
+      opacity: 0; transform: translate(-50%, calc(-100% - 10px)); transition: opacity 0.12s;
+    }
+    .tip.show { opacity: 1; }
+    .leaflet-tooltip { background: var(--ink); color: var(--page); border: 0; border-radius: 6px; font-family: var(--font-body); font-weight: 600; box-shadow: 0 4px 14px var(--shadow); }
+    .leaflet-tooltip::before { display: none; }
 
     /* Range and feature filters */
     .range { margin: 1rem 0 0; padding: 0.75rem 1rem 1rem; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
@@ -372,12 +420,12 @@
     }
 
     /* Data and methods */
-    .methods h3 { margin: 1.5rem 0 0.4rem; font-size: 1.05rem; font-weight: 800; }
+    .methods h3 { margin: 1.5rem 0 0.4rem; font-family: var(--font-head); font-size: 1.2rem; font-weight: 700; }
     .methods p { margin: 0 0 0.8rem; max-width: 46rem; }
     .methods code { font-size: 0.9em; }
 
     /* Insights section */
-    .insights h3 { margin: 2rem 0 0.5rem; font-size: 1.15rem; font-weight: 800; line-height: 1.3; }
+    .insights h3 { margin: 2rem 0 0.5rem; font-family: var(--font-head); font-size: 1.3rem; font-weight: 700; line-height: 1.3; }
     .insights p { margin: 0 0 0.9rem; max-width: 46rem; }
     .insights .card { margin-top: 1rem; }
 
@@ -772,9 +820,9 @@
 
       <p class="answer" id="x-summary" aria-live="polite">Loading the data…</p>
       <div class="kpis">
-        <div class="kpi"><div class="label">Sales</div><div class="value" id="x-sales">…</div></div>
-        <div class="kpi"><div class="label">Median sale price</div><div class="value" id="x-median">…</div></div>
-        <div class="kpi"><div class="label">Median days on market</div><div class="value" id="x-dom">…</div></div>
+        <div class="kpi"><div class="label">Sales</div><div class="value" id="x-sales">—</div></div>
+        <div class="kpi"><div class="label">Median sale price</div><div class="value" id="x-median">—</div></div>
+        <div class="kpi"><div class="label">Median days on market</div><div class="value" id="x-dom">—</div></div>
       </div>
 
       <div class="card" aria-labelledby="x-map-title">
@@ -805,9 +853,9 @@
               </tr>
             </thead>
             <tbody>
-              <tr><td>Sales</td><td class="num" id="x-ca-sales">…</td><td class="num" id="x-cb-sales">…</td></tr>
-              <tr><td>Median sale price</td><td class="num" id="x-ca-median">…</td><td class="num" id="x-cb-median">…</td></tr>
-              <tr><td>Median days on market</td><td class="num" id="x-ca-dom">…</td><td class="num" id="x-cb-dom">…</td></tr>
+              <tr><td>Sales</td><td class="num" id="x-ca-sales">—</td><td class="num" id="x-cb-sales">—</td></tr>
+              <tr><td>Median sale price</td><td class="num" id="x-ca-median">—</td><td class="num" id="x-cb-median">—</td></tr>
+              <tr><td>Median days on market</td><td class="num" id="x-ca-dom">—</td><td class="num" id="x-cb-dom">—</td></tr>
             </tbody>
           </table>
         </div>
@@ -836,9 +884,9 @@
       <h2 id="insights-title">Insights</h2>
 
       <h3 id="p1-title">P1. Data quality: impossible sale prices</h3>
-      <p>The data sheet lists impossible prices as problem 3. This file has <span id="p1-under">…</span> sales under $10,000, including sales at $0, and <span id="p1-over">…</span> sales over $5,000,000, the largest at <span id="p1-max">…</span>. I did not delete any row. Every question that uses prices applies one rule instead: a sale counts only if its price is from $10,000 to $5,000,000, both ends included. Question 2 is the exception on purpose. It uses all rows, so its mean shows what the extreme sales do.</p>
-      <p>The rule barely changes the typical sale. Across the <span id="p1-total">…</span> priced sales, the median is <span id="p1-allmed">…</span> with every row and <span id="p1-validmed">…</span> with valid prices. In the cities that lost sales to the rule, the largest change in a city's median is <span id="p1-med-pct">…</span>%, while the largest change in a city's mean is <span id="p1-mean-pct">…</span>%.</p>
-      <p>Means move more because one very large sale pulls an average. <span id="p1-drop-city">…</span> has the largest drop in mean, from <span id="p1-drop-all">…</span> to <span id="p1-drop-valid">…</span>, a fall of <span id="p1-drop-pct">…</span>%. The rule changes rankings too: <span id="p1-moved">…</span> cities change rank in Question 3. For rankings, the rule decides the answer.</p>
+      <p>The data sheet lists impossible prices as problem 3. This file has <span id="p1-under">—</span> sales under $10,000, including sales at $0, and <span id="p1-over">—</span> sales over $5,000,000, the largest at <span id="p1-max">—</span>. I did not delete any row. Every question that uses prices applies one rule instead: a sale counts only if its price is from $10,000 to $5,000,000, both ends included. Question 2 is the exception on purpose. It uses all rows, so its mean shows what the extreme sales do.</p>
+      <p>The rule barely changes the typical sale. Across the <span id="p1-total">—</span> priced sales, the median is <span id="p1-allmed">—</span> with every row and <span id="p1-validmed">—</span> with valid prices. In the cities that lost sales to the rule, the largest change in a city's median is <span id="p1-med-pct">—</span>%, while the largest change in a city's mean is <span id="p1-mean-pct">—</span>%.</p>
+      <p>Means move more because one very large sale pulls an average. <span id="p1-drop-city">—</span> has the largest drop in mean, from <span id="p1-drop-all">—</span> to <span id="p1-drop-valid">—</span>, a fall of <span id="p1-drop-pct">—</span>%. The rule changes rankings too: <span id="p1-moved">—</span> cities change rank in Question 3. For rankings, the rule decides the answer.</p>
       <p>My judgement is that $10,000 and $5,000,000 keep the high-end sales that look real and drop the entries that cannot be homes, such as $0 and the $81,510,000 sale. The rule is a choice, so I state it here for a reader who wants to disagree.</p>
       <div class="card" aria-labelledby="p1-table-title">
         <h3 id="p1-table-title">Cities that lost at least one sale to the rule</h3>
@@ -1183,9 +1231,7 @@
           q2.slice().reverse().forEach(function (c, i, arr) {
             var isTop = c === q2[0];
             var dot = svgEl("circle", { cx: sx(c.median), cy: sy(c.mean), r: isTop ? 7 : 5, "class": "dot" + (isTop ? " top" : "") });
-            var t = document.createElementNS(NS, "title");
-            t.textContent = c.label + ": median " + money.format(c.median) + ", mean " + money.format(c.mean) + ", mean " + pct(c.gap) + "% above median";
-            dot.appendChild(t);
+            dot.setAttribute("data-tip", c.label + ": median " + money.format(c.median) + ", mean " + money.format(c.mean) + ", mean " + pct(c.gap) + "% above median");
             s2.appendChild(dot);
             if (isTop) {
               s2.appendChild(svgEl("text", { x: sx(c.median) + 10, y: sy(c.mean) - 10, "class": "top-label" }, c.label + ": " + pct(c.gap) + "% above median"));
@@ -1348,10 +1394,8 @@
             var isTop = i === 0;
             var cy = D4.yT + i * D4.rowH + D4.rowH / 2;
             var g = document.createElementNS(NS, "g");
-            var t = document.createElementNS(NS, "title");
-            t.textContent = c.label + ": 2024 median " + money.format(c.m1) + " (" + count.format(c.n1) + " sales), 2025 median " +
-              money.format(c.m2) + " (" + count.format(c.n2) + " sales), change " + signed(c.pct);
-            g.appendChild(t);
+            g.setAttribute("data-tip", c.label + ": 2024 median " + money.format(c.m1) + " (" + count.format(c.n1) + " sales), 2025 median " +
+              money.format(c.m2) + " (" + count.format(c.n2) + " sales), change " + signed(c.pct));
             g.appendChild(svgEl("text", { x: 0, y: cy + 4 }, c.label));
             g.appendChild(svgEl("line", { x1: dx(c.m1), y1: cy, x2: dx(c.m2), y2: cy, "class": "conn" + (isTop ? " top" : "") }));
             g.appendChild(svgEl("circle", { cx: dx(c.m1), cy: cy, r: 4, "class": "pt-2024" }));
@@ -1646,9 +1690,7 @@
               var isTop = topIndexes.indexOf(i) >= 0;
               svgRoot.appendChild(svgEl("text", { x: px(i), y: H - pB + 20, "text-anchor": "middle" }, d.label));
               var pt = svgEl("circle", { cx: px(i), cy: py(d.value), r: isTop ? 6 : 4.5, "class": "pt" + (isTop ? " top" : "") });
-              var t = document.createElementNS(NS, "title");
-              t.textContent = d.label + ": " + d.text + " sales";
-              pt.appendChild(t);
+              pt.setAttribute("data-tip", d.label + ": " + d.text + " sales");
               svgRoot.appendChild(pt);
               svgRoot.appendChild(svgEl("text", { x: px(i), y: py(d.value) - 10, "text-anchor": "middle", "class": "val" + (isTop ? " top" : "") }, d.text));
             });
@@ -2057,6 +2099,30 @@
           updateMapSelection();
           }
           if (document.readyState === "complete") { initMap(); } else { window.addEventListener("load", initMap); }
+
+          // One tooltip for every chart: hover or focus an element that has data-tip or a chart label.
+          var tipEl = document.createElement("div");
+          tipEl.className = "tip"; tipEl.setAttribute("role", "tooltip");
+          document.body.appendChild(tipEl);
+          function tipTarget(node) {
+            return node && node.closest ? node.closest("[data-tip], [role='img'][aria-label]") : null;
+          }
+          function showTip(node) {
+            var target = tipTarget(node);
+            if (!target) { return; }
+            var text = target.getAttribute("data-tip") || target.getAttribute("aria-label");
+            if (!text) { return; }
+            tipEl.textContent = text;
+            var box = target.getBoundingClientRect();
+            tipEl.style.left = (box.left + box.width / 2) + "px";
+            tipEl.style.top = box.top + "px";
+            tipEl.classList.add("show");
+          }
+          function hideTip() { tipEl.classList.remove("show"); }
+          document.addEventListener("mouseover", function (e) { showTip(e.target); });
+          document.addEventListener("mouseout", function (e) { if (!tipTarget(e.relatedTarget)) { hideTip(); } });
+          document.addEventListener("focusin", function (e) { showTip(e.target); });
+          document.addEventListener("focusout", hideTip);
 
           // Label each table cell with its column heading (used by the stacked phone layout).
           function labelTables() {
