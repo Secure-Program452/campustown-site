@@ -93,19 +93,52 @@
     }
     .theme-toggle:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
     .topbar { gap: 0.6rem; align-items: center; flex-wrap: wrap; }
-    .palette-label { font-size: 0.875rem; font-weight: 700; }
-    .palette-select {
+    /* Palette dropdown: the placeholder or the chosen palette shows inside the box. */
+    .palette-dd { position: relative; width: 14.5rem; }
+    .palette-btn {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       font: inherit;
-      font-size: 0.875rem;
-      font-weight: 700;
-      padding: 0.38rem 0.7rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.45rem 0.8rem;
       border: 1px solid var(--line);
-      border-radius: 8px;
+      border-radius: 6px;
       background: var(--toggle-bg);
       color: var(--toggle-ink);
       cursor: pointer;
     }
-    .palette-select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .palette-btn .caret { font-size: 0.7rem; }
+    .palette-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .palette-list {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      margin: 0;
+      padding: 0.25rem 0;
+      list-style: none;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      box-shadow: 0 6px 16px var(--shadow);
+      z-index: 10;
+    }
+    .palette-list[hidden] { display: none; }
+    .palette-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.55rem 0.8rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .palette-list li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+    .palette-list li[aria-selected="true"] { color: var(--accent); font-weight: 700; }
+    .palette-list .tick { font-weight: 800; }
     /* Accent palettes. Royal blue is the base --accent set above.
        Each dark-mode rule uses one more attribute, so it beats the light-mode rule. */
     :root[data-palette="purple"] { --accent: #6A2FA8; }
@@ -155,6 +188,10 @@
     .bars .bar.mean { background: var(--bar-mean); }
     .bars .bar.median { background: var(--bar-median-fill); border: 2px solid var(--bar-median-edge); }
     .bars .value { white-space: nowrap; }
+    /* Top result in each chart: its bar and label take the accent. */
+    .bars .bar.top { background: var(--accent); }
+    .bars .bar.mean.top { background: var(--accent); }
+    .bars .value.top { color: var(--accent); font-weight: 700; }
     .bars li.group-item { grid-template-columns: minmax(7.5rem, 11rem) 1fr; align-items: start; }
     .bars .group { display: grid; gap: 3px; }
     .bars .row { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: center; }
@@ -191,6 +228,8 @@
     .diverge .bar.up { left: 50%; background: var(--bar); }
     .diverge .bar.down { right: 50%; background: var(--bar-median-fill); border: 2px solid var(--bar-median-edge); }
     .diverge .value { text-align: right; white-space: nowrap; }
+    .diverge .bar.up.top { background: var(--accent); }
+    .diverge .value.top { color: var(--accent); font-weight: 700; }
 
     /* Table */
     .table-scroll { overflow-x: auto; margin-top: 1rem; }
@@ -210,13 +249,17 @@
 <body>
   <div class="wrap topbar">
     <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">Dark mode</button>
-    <label class="palette-label" for="palette-select">Choose color palette</label>
-    <select class="palette-select" id="palette-select">
-      <option value="blue">Royal blue</option>
-      <option value="purple">Royal purple</option>
-      <option value="green">Deep plant green</option>
-      <option value="orange">Burnt orange</option>
-    </select>
+    <div class="palette-dd" id="palette-dd">
+      <button type="button" class="palette-btn" id="palette-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose color palette">
+        <span class="palette-value">Choose color palette</span><span class="caret" aria-hidden="true">▼</span>
+      </button>
+      <ul class="palette-list" id="palette-list" role="listbox" aria-label="Color palettes" hidden>
+        <li role="option" tabindex="-1" data-value="blue" aria-selected="false"><span>Royal blue</span><span class="tick" aria-hidden="true"></span></li>
+        <li role="option" tabindex="-1" data-value="purple" aria-selected="false"><span>Royal purple</span><span class="tick" aria-hidden="true"></span></li>
+        <li role="option" tabindex="-1" data-value="green" aria-selected="false"><span>Deep plant green</span><span class="tick" aria-hidden="true"></span></li>
+        <li role="option" tabindex="-1" data-value="orange" aria-selected="false"><span>Burnt orange</span><span class="tick" aria-hidden="true"></span></li>
+      </ul>
+    </div>
   </div>
 
   <header class="hero">
@@ -396,12 +439,61 @@
       });
       paintToggle();
 
-      // ---- Accent color palette ----
-      var paletteSelect = document.getElementById("palette-select");
-      paletteSelect.value = root.getAttribute("data-palette") || "blue";
-      paletteSelect.addEventListener("change", function () {
-        root.setAttribute("data-palette", paletteSelect.value);
-        try { localStorage.setItem("palette", paletteSelect.value); } catch (e) { /* storage blocked: the choice lasts this visit only */ }
+      // ---- Accent color palette: custom dropdown ----
+      var paletteNames = { blue: "Royal blue", purple: "Royal purple", green: "Deep plant green", orange: "Burnt orange" };
+      var paletteBtn = document.getElementById("palette-btn");
+      var paletteList = document.getElementById("palette-list");
+      var paletteItems = Array.prototype.slice.call(paletteList.querySelectorAll("[role=option]"));
+      var savedPalette = null;
+      try { savedPalette = localStorage.getItem("palette"); } catch (e) { /* storage blocked */ }
+      // The box shows the placeholder until the reader makes a choice; royal blue still applies by default.
+      var chosen = Object.prototype.hasOwnProperty.call(paletteNames, savedPalette);
+
+      function showPalette(value) {
+        root.setAttribute("data-palette", value);
+        paletteBtn.querySelector(".palette-value").textContent = chosen ? paletteNames[value] : "Choose color palette";
+        paletteItems.forEach(function (li) {
+          var on = li.getAttribute("data-value") === value;
+          li.setAttribute("aria-selected", on ? "true" : "false");
+          li.querySelector(".tick").textContent = on ? "✓" : "";
+        });
+      }
+      function openList(open) {
+        paletteList.hidden = !open;
+        paletteBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+      function pick(value) {
+        chosen = true;
+        showPalette(value);
+        try { localStorage.setItem("palette", value); } catch (e) { /* storage blocked: the choice lasts this visit only */ }
+        openList(false);
+        paletteBtn.focus();
+      }
+      function selectedItem() {
+        return paletteItems.filter(function (li) { return li.getAttribute("aria-selected") === "true"; })[0] || paletteItems[0];
+      }
+
+      showPalette(root.getAttribute("data-palette") || "blue");
+      paletteBtn.addEventListener("click", function () {
+        var opening = paletteList.hidden;
+        openList(opening);
+        if (opening) { selectedItem().focus(); }
+      });
+      paletteBtn.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") { openList(false); }
+      });
+      paletteItems.forEach(function (li) {
+        li.addEventListener("click", function () { pick(li.getAttribute("data-value")); });
+      });
+      paletteList.addEventListener("keydown", function (e) {
+        var i = paletteItems.indexOf(document.activeElement);
+        if (e.key === "ArrowDown") { e.preventDefault(); paletteItems[Math.min(i + 1, paletteItems.length - 1)].focus(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); paletteItems[Math.max(i - 1, 0)].focus(); }
+        else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(document.activeElement.getAttribute("data-value")); }
+        else if (e.key === "Escape") { e.preventDefault(); openList(false); paletteBtn.focus(); }
+      });
+      document.addEventListener("click", function (e) {
+        if (!document.getElementById("palette-dd").contains(e.target)) { openList(false); }
       });
 
       // ---- Report ----
@@ -463,6 +555,17 @@
         });
       }
       function pct(x) { return (Math.round(x * 10) / 10).toFixed(1); }
+      // Marks the first (top) row of a chart: its bar and value take the accent.
+      function markTop(list, barSelector) {
+        var first = list.querySelector("li");
+        if (!first) { return; }
+        var bar = first.querySelector(barSelector);
+        if (!bar) { return; }
+        bar.classList.add("top");
+        var row = bar.closest(".row") || first;
+        var value = row.querySelector(".value");
+        if (value) { value.classList.add("top"); }
+      }
       function sum(values) {
         var s = 0;
         for (var i = 0; i < values.length; i++) { s += values[i]; }
@@ -854,6 +957,13 @@
             tr.appendChild(el("td", pct(c.pct) + "%", "num"));
             q6t.appendChild(tr);
           });
+
+          // Top result in each chart takes the accent (Q3 is a rank chart with no single top result).
+          markTop(c1, ".bar");
+          markTop(c2, ".bar.mean");
+          markTop(qc, ".bar");
+          markTop(qb, ".bar");
+          markTop(q6c, ".bar");
 
           $("intro").textContent = "Answers to the questions below, computed from the dataset. " +
             count.format(totalRows) + " sales are in the file. Every number on this page is computed from " +
