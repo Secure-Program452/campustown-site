@@ -38,6 +38,8 @@
       --toggle-bg: #fffbea;
       --toggle-ink: #414040;
       --shadow: rgba(65, 64, 64, 0.15);
+      /* Accent (royal blue): used for the written answers. */
+      --accent: #1F4FD1;
     }
     :root[data-theme="dark"] {
       /* Dark: stone page, bone text, grey cards. */
@@ -57,6 +59,7 @@
       --toggle-bg: #575655;
       --toggle-ink: #fffbea;
       --shadow: rgba(0, 0, 0, 0.3);
+      --accent: #A3C0FF;
     }
 
     * { box-sizing: border-box; }
@@ -93,7 +96,7 @@
     /* Sections */
     section.question { padding: 2.5rem 0 0.5rem; }
     h2 { margin: 0 0 1rem; font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.2; font-weight: 800; }
-    .answer { margin: 0; font-size: 1.15rem; }
+    .answer { margin: 0; font-size: 1.15rem; color: var(--accent); font-weight: 600; }
     .method { margin: 0.75rem 0 0; font-size: 0.9rem; color: var(--muted); }
     .card {
       margin-top: 1.5rem;
