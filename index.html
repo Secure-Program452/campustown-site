@@ -142,6 +142,24 @@
     .slope .line.changed { stroke: var(--ink); stroke-width: 3; }
     .slope .dot { fill: var(--ink); }
 
+    /* Diverging bars (Q4): increases to the right of the axis, decreases to the left */
+    .diverge { list-style: none; margin: 0; padding: 0; }
+    .diverge li {
+      display: grid;
+      grid-template-columns: minmax(9rem, 14rem) 1fr 4.5rem;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.3rem 0;
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .diverge .track { position: relative; height: 1.1rem; }
+    .diverge .axis { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+    .diverge .bar { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+    .diverge .bar.up { left: 50%; background: var(--bar); }
+    .diverge .bar.down { right: 50%; background: var(--bar-median-fill); border: 2px solid var(--bar-median-edge); }
+    .diverge .value { text-align: right; white-space: nowrap; }
+
     /* Table */
     .table-scroll { overflow-x: auto; margin-top: 1rem; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
@@ -236,6 +254,54 @@
               </tr>
             </thead>
             <tbody id="q3-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section class="question" aria-labelledby="q4-title">
+      <h2 id="q4-title">Q4. How did the median sale price change by campus area, 2024 to 2025?</h2>
+      <p class="answer" id="q4-answer" aria-live="polite">Loading the data…</p>
+      <p class="method">Method: valid prices only, meaning sale prices from $10,000 to $5,000,000 inclusive. For each campus area, the median is taken from its valid sales with a sale_date in 2024, and again for 2025. Percent change = (2025 median − 2024 median) ÷ 2024 median × 100.</p>
+      <div class="card" aria-labelledby="q4-chart-title">
+        <h3 id="q4-chart-title">Percent change in median sale price, 2024 to 2025</h3>
+        <p class="sub">Sorted from largest increase to largest decrease. Increases are solid bars; decreases are outlined bars.</p>
+        <ul class="diverge" id="q4-chart"></ul>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Campus area</th>
+                <th scope="col" class="num">Sales, 2024</th>
+                <th scope="col" class="num">Median, 2024</th>
+                <th scope="col" class="num">Sales, 2025</th>
+                <th scope="col" class="num">Median, 2025</th>
+                <th scope="col" class="num">Change</th>
+              </tr>
+            </thead>
+            <tbody id="q4-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="question" aria-labelledby="q5-title">
+      <h2 id="q5-title">Q5. What is the median days on market, by campus area?</h2>
+      <p class="answer" id="q5-answer" aria-live="polite">Loading the data…</p>
+      <p class="method">Method: valid prices only, meaning sale prices from $10,000 to $5,000,000 inclusive, and only rows with both a list_date and a contract_date. Days on market = contract_date − list_date, in days. Each campus area's median is taken from those days.</p>
+      <div class="card" aria-labelledby="q5-chart-title">
+        <h3 id="q5-chart-title">Median days on market by campus area</h3>
+        <p class="sub">Sorted from slowest (highest median) to fastest (lowest median).</p>
+        <ul class="bars" id="q5-chart"></ul>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Campus area</th>
+                <th scope="col" class="num">Rows used</th>
+                <th scope="col" class="num">Median days on market</th>
+              </tr>
+            </thead>
+            <tbody id="q5-table"></tbody>
           </table>
         </div>
       </div>
@@ -543,6 +609,121 @@
               : (c.rankValid > c.rankAll ? "Down " : "Up ") + Math.abs(c.rankValid - c.rankAll);
             tr.appendChild(el("td", change, "num"));
             tb.appendChild(tr);
+          });
+
+          // ---- Q4 and Q5: campus areas (university column), valid prices ----
+          var iUni = header.indexOf("university"), iSale = header.indexOf("sale_date");
+          var iList = header.indexOf("list_date"), iContract = header.indexOf("contract_date");
+          var campusSales = {};   // university -> { "2024": [prices], "2025": [prices] }
+          var campusDays = {};    // university -> [days on market]
+          for (var s = 1; s < lines.length; s++) {
+            var g2 = splitCsvLine(lines[s]);
+            var p2 = Number(g2[iPrice]);
+            if (!(p2 >= MIN_VALID && p2 <= MAX_VALID)) { continue; }
+            var uni = g2[iUni];
+            var year = (g2[iSale] || "").slice(0, 4);
+            if (year === "2024" || year === "2025") {
+              var bucket = campusSales[uni] = campusSales[uni] || { "2024": [], "2025": [] };
+              bucket[year].push(p2);
+            }
+            if (g2[iList] && g2[iContract]) {
+              var days = (Date.parse(g2[iContract]) - Date.parse(g2[iList])) / 86400000;
+              (campusDays[uni] = campusDays[uni] || []).push(days);
+            }
+          }
+
+          // Q4
+          var q4 = Object.keys(campusSales).map(function (u) {
+            var a = campusSales[u]["2024"].slice().sort(function (x, y) { return x - y; });
+            var b = campusSales[u]["2025"].slice().sort(function (x, y) { return x - y; });
+            var m1 = a.length ? median(a) : NaN, m2 = b.length ? median(b) : NaN;
+            return { label: u, n1: a.length, m1: m1, n2: b.length, m2: m2, pct: (m2 - m1) / m1 * 100 };
+          }).filter(function (c) { return !isNaN(c.pct); })
+            .sort(function (a, b) { return b.pct - a.pct; });
+
+          var topPct = q4[0].pct;
+          var topAreas = q4.filter(function (c) { return c.pct === topPct; });
+          var decreases = q4.filter(function (c) { return c.pct < 0; });
+          function signed(x) { return (x > 0 ? "+" : "") + pct(x) + "%"; }
+          function listJoin(names) {
+            if (names.length <= 1) { return names.join(""); }
+            return names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+          }
+          var topText = listJoin(topAreas.map(function (c) { return c.label; })) +
+            (topAreas.length === 1 ? " had" : " tie for") + " the largest increase: " + signed(topPct) +
+            " (" + topAreas.map(function (c) { return money.format(c.m1) + " to " + money.format(c.m2); }).join("; ") + ").";
+          var decText = decreases.length
+            ? "Decreases: " + decreases.map(function (c) {
+                return c.label + " (" + signed(c.pct) + ", " + money.format(c.m1) + " to " + money.format(c.m2) + ")";
+              }).join("; ") + "."
+            : "No campus area had a decrease.";
+          $("q4-answer").textContent = topText + " " + decText;
+
+          var qc = $("q4-chart"), qt = $("q4-table");
+          var maxAbs = Math.max.apply(null, q4.map(function (c) { return Math.abs(c.pct); }));
+          q4.forEach(function (c) {
+            var li = document.createElement("li");
+            li.appendChild(el("span", c.label));
+            var track = document.createElement("span");
+            track.className = "track";
+            track.appendChild(el("span", "", "axis"));
+            var bar = document.createElement("span");
+            bar.className = "bar " + (c.pct >= 0 ? "up" : "down");
+            bar.style.width = (Math.abs(c.pct) / maxAbs * 50).toFixed(2) + "%";
+            bar.setAttribute("role", "img");
+            bar.setAttribute("aria-label", c.label + ": " + signed(c.pct));
+            track.appendChild(bar);
+            li.appendChild(track);
+            li.appendChild(el("span", signed(c.pct), "value"));
+            qc.appendChild(li);
+
+            var tr = document.createElement("tr");
+            tr.appendChild(el("td", c.label));
+            tr.appendChild(el("td", count.format(c.n1), "num"));
+            tr.appendChild(el("td", money.format(c.m1), "num"));
+            tr.appendChild(el("td", count.format(c.n2), "num"));
+            tr.appendChild(el("td", money.format(c.m2), "num"));
+            tr.appendChild(el("td", signed(c.pct), "num"));
+            qt.appendChild(tr);
+          });
+
+          // Q5
+          var q5 = Object.keys(campusDays).map(function (u) {
+            var d = campusDays[u].slice().sort(function (x, y) { return x - y; });
+            return { label: u, n: d.length, median: median(d) };
+          }).sort(function (a, b) { return b.median - a.median; });
+
+          var slowMax = q5[0].median, fastMin = q5[q5.length - 1].median;
+          var slowAreas = q5.filter(function (c) { return c.median === slowMax; });
+          var fastAreas = q5.filter(function (c) { return c.median === fastMin; });
+          $("q5-answer").textContent = listJoin(slowAreas.map(function (c) { return c.label; })) +
+            (slowAreas.length === 1 ? " is the slowest" : " tie for the slowest") +
+            ", with a median of " + slowMax.toFixed(1) + " days on market. " +
+            listJoin(fastAreas.map(function (c) { return c.label; })) +
+            (fastAreas.length === 1 ? " is the fastest" : " tie for the fastest") +
+            ", with a median of " + fastMin.toFixed(1) + " days on market.";
+
+          var qb = $("q5-chart"), qtb = $("q5-table");
+          q5.forEach(function (c) {
+            var li = document.createElement("li");
+            li.appendChild(el("span", c.label));
+            var track = document.createElement("span");
+            track.className = "track";
+            var bar = document.createElement("span");
+            bar.className = "bar solid";
+            bar.style.width = (c.median / slowMax * 100).toFixed(2) + "%";
+            bar.setAttribute("role", "img");
+            bar.setAttribute("aria-label", c.label + ": median " + c.median.toFixed(1) + " days");
+            track.appendChild(bar);
+            li.appendChild(track);
+            li.appendChild(el("span", c.median.toFixed(1) + " days", "value"));
+            qb.appendChild(li);
+
+            var tr = document.createElement("tr");
+            tr.appendChild(el("td", c.label));
+            tr.appendChild(el("td", count.format(c.n), "num"));
+            tr.appendChild(el("td", c.median.toFixed(1), "num"));
+            qtb.appendChild(tr);
           });
 
           $("intro").textContent = "Answers to the questions below, computed from the dataset. " +
