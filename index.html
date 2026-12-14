@@ -297,6 +297,11 @@
     .col-bar.top { background: var(--accent); }
     .col-label { font-size: 0.7rem; margin-top: 0.3rem; text-align: center; color: var(--muted); }
 
+    /* Insights section */
+    .insights h3 { margin: 2rem 0 0.5rem; font-size: 1.15rem; font-weight: 800; line-height: 1.3; }
+    .insights p { margin: 0 0 0.9rem; max-width: 46rem; }
+    .insights .card { margin-top: 1rem; }
+
     footer { border-top: 1px solid var(--line); margin-top: 3rem; padding: 1.5rem 0 3rem; font-size: 0.875rem; color: var(--muted); }
     footer p { margin: 0; }
   </style>
@@ -589,6 +594,41 @@
         <div class="cols" id="q10-chart" style="--n: 8"></div>
         <p class="axis-x">Distance to campus (miles, in 2-mile bands)</p>
       </div>
+    </section>
+
+    <section class="question insights" aria-labelledby="insights-title">
+      <h2 id="insights-title">Insights</h2>
+
+      <h3 id="p1-title">P1. Data quality: impossible sale prices</h3>
+      <p>The data sheet lists impossible prices as problem 3. This file has <span id="p1-under">…</span> sales under $10,000, including sales at $0, and <span id="p1-over">…</span> sales over $5,000,000, the largest at <span id="p1-max">…</span>. I did not delete any row. Every question that uses prices applies one rule instead: a sale counts only if its price is from $10,000 to $5,000,000, both ends included. Question 2 is the exception on purpose. It uses all rows, so its mean shows what the extreme sales do.</p>
+      <p>The rule barely changes the typical sale. Across the <span id="p1-total">…</span> priced sales, the median is <span id="p1-allmed">…</span> with every row and <span id="p1-validmed">…</span> with valid prices. In the cities that lost sales to the rule, the largest change in a city's median is <span id="p1-med-pct">…</span>%, while the largest change in a city's mean is <span id="p1-mean-pct">…</span>%.</p>
+      <p>Means move more because one very large sale pulls an average. <span id="p1-drop-city">…</span> has the largest drop in mean, from <span id="p1-drop-all">…</span> to <span id="p1-drop-valid">…</span>, a fall of <span id="p1-drop-pct">…</span>%. The rule changes rankings too: <span id="p1-moved">…</span> cities change rank in Question 3. For rankings, the rule decides the answer.</p>
+      <p>My judgement is that $10,000 and $5,000,000 keep the high-end sales that look real and drop the entries that cannot be homes, such as $0 and the $81,510,000 sale. The rule is a choice, so I state it here for a reader who wants to disagree.</p>
+      <div class="card" aria-labelledby="p1-table-title">
+        <h3 id="p1-table-title">Cities that lost at least one sale to the rule</h3>
+        <p class="sub">Sorted from the largest drop in mean to the smallest. Medians and means are in dollars.</p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">City</th>
+                <th scope="col" class="num">Sales excluded</th>
+                <th scope="col" class="num">Median, all rows</th>
+                <th scope="col" class="num">Median, valid prices</th>
+                <th scope="col" class="num">Mean, all rows</th>
+                <th scope="col" class="num">Mean, valid prices</th>
+              </tr>
+            </thead>
+            <tbody id="p1-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3 id="p2-title">P2. Working with a coding agent</h3>
+      <p>In a notebook I would write each answer as a pandas cell, then copy the number into a chart by hand. With the coding agent, I stated the rule, the agent wrote the code, and I checked its output against a separate Python calculation. Most of the speed came from the page work: a table that filters, a dropdown, and charts that redraw when a visitor changes a setting took minutes each. In a notebook they would be static output.</p>
+      <p>The agent made mistakes, and I caught them by checking numbers rather than trusting the page. One script truncated a city median to a whole number, which changed a median that ended in .5; the browser value disagreed with my reference, so I found it. Another time a price range above $5,000,000 was clipped without a word, and I asked for a visible note, which was added. A third mistake was mine: I used a stale copy of the main branch after a merge, and a fetch fixed it.</p>
+      <p>Some things were harder with the agent. The publish to GitHub Pages failed after a merge, and re-running the job did not fix it, because the first attempt's artifact was still there. A fresh run from the main branch passed. A notebook would not have had that problem, but it would not have published anything either.</p>
+      <p>I prefer the agent for building and checking the site, and a notebook for exploring a new question. In a notebook I see each intermediate number before I decide what to ask next, which is how I would find a problem like the impossible prices. I would still check every number against a second calculation, whichever method I use.</p>
     </section>
   </main>
 
@@ -1399,6 +1439,57 @@
           renderQ8();
           renderQ9();
           renderQ10();
+
+          // ---- Insights P1: effect of the valid-price rule ----
+          var allP = [];
+          Object.keys(groups).forEach(function (k) { allP = allP.concat(groups[k]); });
+          allP.sort(function (a, b) { return a - b; });
+          var under1 = allP.filter(function (p) { return p < MIN_VALID; }).length;
+          var over1 = allP.filter(function (p) { return p > MAX_VALID; }).length;
+          var maxP1 = allP[allP.length - 1];
+          var validAll = allP.filter(function (p) { return p >= MIN_VALID && p <= MAX_VALID; });
+          var p1rows = Object.keys(groups).map(function (k) {
+            var all = groups[k].slice().sort(function (a, b) { return a - b; });
+            var valid = all.filter(function (p) { return p >= MIN_VALID && p <= MAX_VALID; });
+            var mA = mean(all), mV = valid.length ? mean(valid) : NaN;
+            return {
+              label: k, excluded: all.length - valid.length,
+              medAll: median(all), medValid: valid.length ? median(valid) : NaN,
+              meanAll: mA, meanValid: mV, meanPct: (mV - mA) / mA * 100
+            };
+          }).filter(function (c) { return c.excluded > 0 && !isNaN(c.medValid); });
+          p1rows.sort(function (a, b) { return a.meanPct - b.meanPct; });
+          var medChange = p1rows.reduce(function (best, c) {
+            return Math.abs((c.medValid - c.medAll) / c.medAll * 100) > Math.abs((best.medValid - best.medAll) / best.medAll * 100) ? c : best;
+          }, p1rows[0]);
+          var medPctMax = Math.abs((medChange.medValid - medChange.medAll) / medChange.medAll * 100);
+          var meanPctMax = Math.abs(p1rows[0].meanPct);
+          var drop = p1rows[0];
+          function fill(id, text) { $(id).textContent = text; }
+          fill("p1-under", count.format(under1));
+          fill("p1-over", count.format(over1));
+          fill("p1-max", money.format(maxP1));
+          fill("p1-total", count.format(allP.length));
+          fill("p1-allmed", money.format(median(allP)));
+          fill("p1-validmed", money.format(median(validAll)));
+          fill("p1-med-pct", pct(medPctMax));
+          fill("p1-mean-pct", pct(meanPctMax));
+          fill("p1-drop-city", drop.label);
+          fill("p1-drop-all", money.format(drop.meanAll));
+          fill("p1-drop-valid", money.format(drop.meanValid));
+          fill("p1-drop-pct", pct(-drop.meanPct));
+          fill("p1-moved", count.format(moved.length));
+          var p1t = $("p1-table");
+          p1rows.forEach(function (c) {
+            var tr = document.createElement("tr");
+            tr.appendChild(el("td", c.label));
+            tr.appendChild(el("td", count.format(c.excluded), "num"));
+            tr.appendChild(el("td", money.format(c.medAll), "num"));
+            tr.appendChild(el("td", money.format(c.medValid), "num"));
+            tr.appendChild(el("td", money.format(c.meanAll), "num"));
+            tr.appendChild(el("td", money.format(c.meanValid), "num"));
+            p1t.appendChild(tr);
+          });
 
           // Top result in each chart takes the accent (Q3 is a rank chart with no single top result).
           markTop(c1, ".bar");
