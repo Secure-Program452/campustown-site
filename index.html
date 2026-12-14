@@ -133,6 +133,15 @@
     .key .k-median::before { background: var(--bar-median-fill); border: 2px solid var(--bar-median-edge); box-sizing: border-box; }
     .key .k-mean::before { background: var(--bar-mean); }
 
+    /* Slope chart (Q3) */
+    .slope-scroll { overflow-x: auto; }
+    .slope { display: block; width: 100%; min-width: 34rem; height: auto; }
+    .slope text { fill: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .slope .head { font-weight: 700; font-size: 13px; }
+    .slope .line { stroke: var(--line); stroke-width: 1.5; fill: none; }
+    .slope .line.changed { stroke: var(--ink); stroke-width: 3; }
+    .slope .dot { fill: var(--ink); }
+
     /* Table */
     .table-scroll { overflow-x: auto; margin-top: 1rem; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
@@ -157,7 +166,7 @@
     <div class="wrap">
       <p class="eyebrow">College-town home sales</p>
       <h1>College-town home sales report</h1>
-      <p class="lede" id="intro">Two questions, answered from the dataset. Every number on this page is computed from <code>data/college_town_home_sales.csv</code> when the page loads.</p>
+      <p class="lede" id="intro">Answers to the questions below, computed from the dataset. Every number on this page is computed from <code>data/college_town_home_sales.csv</code> when the page loads.</p>
     </div>
   </header>
 
@@ -197,6 +206,36 @@
               </tr>
             </thead>
             <tbody id="q2-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="question" aria-labelledby="q3-title">
+      <h2 id="q3-title">Q3. Which cities change rank when the price scope changes?</h2>
+      <p class="answer" id="q3-answer" aria-live="polite">Loading the data…</p>
+      <p class="method">Method: cities are ranked by mean sale price, rank 1 being the highest. The first ranking uses all rows. The second uses valid prices only, meaning sale prices from $10,000 to $5,000,000 inclusive. Ties would be reported in full; none occur.</p>
+      <div class="card" aria-labelledby="q3-chart-title">
+        <h3 id="q3-chart-title">Rank by mean sale price: all rows and valid prices</h3>
+        <p class="sub">Each line is one city. Lines that change rank are drawn thicker.</p>
+        <div class="slope-scroll">
+          <svg class="slope" id="q3-chart" viewBox="0 0 600 500" role="img" aria-labelledby="q3-chart-title">
+            <title>Slope chart of city rank by mean sale price, all rows against valid prices</title>
+          </svg>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">City</th>
+                <th scope="col" class="num">Rank, all rows</th>
+                <th scope="col" class="num">Mean, all rows</th>
+                <th scope="col" class="num">Rank, valid prices</th>
+                <th scope="col" class="num">Mean, valid prices</th>
+                <th scope="col" class="num">Change</th>
+              </tr>
+            </thead>
+            <tbody id="q3-table"></tbody>
           </table>
         </div>
       </div>
@@ -273,6 +312,17 @@
         var sum = 0;
         for (var i = 0; i < values.length; i++) { sum += values[i]; }
         return sum / values.length;
+      }
+      // Competition ranking, rank 1 = highest value. Tied items share a rank.
+      function assignRanks(items, valueKey, rankKey) {
+        var sorted = items.filter(function (c) { return !isNaN(c[valueKey]); })
+          .sort(function (a, b) { return b[valueKey] - a[valueKey]; });
+        var rank = 0, prev = null;
+        sorted.forEach(function (c, i) {
+          if (prev === null || c[valueKey] !== prev) { rank = i + 1; }
+          c[rankKey] = rank;
+          prev = c[valueKey];
+        });
       }
       function pct(x) { return (Math.round(x * 10) / 10).toFixed(1); }
       function sum(values) {
@@ -415,7 +465,87 @@
             return row;
           }
 
-          $("intro").textContent = "Two questions, answered from the dataset. " +
+          // ---- Q3: rank cities by mean, all rows and valid prices ----
+          var q3 = Object.keys(groups).map(function (key) {
+            var all = groups[key];
+            var valid = all.filter(function (p) { return p >= MIN_VALID && p <= MAX_VALID; });
+            return {
+              label: key,
+              meanAll: mean(all),
+              meanValid: valid.length ? mean(valid) : NaN,
+              nValid: valid.length
+            };
+          });
+          assignRanks(q3, "meanAll", "rankAll");
+          assignRanks(q3, "meanValid", "rankValid");
+          // Largest move first, then by name.
+          var moved = q3.filter(function (c) { return c.rankAll !== c.rankValid; })
+            .sort(function (a, b) {
+              var d = Math.abs(b.rankValid - b.rankAll) - Math.abs(a.rankValid - a.rankAll);
+              return d !== 0 ? d : (a.label < b.label ? -1 : 1);
+            });
+          var stayed = q3.length - moved.length;
+          var validRowsAll = q3.reduce(function (s, c) { return s + c.nValid; }, 0);
+
+          var sentences = moved.map(function (c) {
+            var diff = Math.abs(c.rankValid - c.rankAll);
+            var dir = c.rankValid > c.rankAll ? "down" : "up";
+            return c.label + " moves " + dir + " " + diff + (diff === 1 ? " position" : " positions") +
+              " (from " + c.rankAll + " to " + c.rankValid + "; mean " + money.format(c.meanAll) +
+              " with all rows, " + money.format(c.meanValid) + " with valid prices)";
+          });
+          var movedText = moved.length === 0
+            ? "No city changes rank."
+            : moved.length + (moved.length === 1 ? " city changes rank: " : " cities change rank: ") +
+              sentences.join("; ") + ". The other " + count.format(stayed) + " cities keep their rank.";
+          $("q3-answer").textContent = movedText + " " +
+            "The valid-price ranking uses " + count.format(validRowsAll) + " of " +
+            count.format(totalRows) + " sales.";
+
+          // Slope chart
+          var svg = $("q3-chart");
+          var NS = "http://www.w3.org/2000/svg";
+          var n = q3.length, rowH = 24, top = 52;
+          var xL = 210, xR = 390;
+          function y(rank) { return top + (rank - 1) * rowH; }
+          function svgEl(tag, attrs, text) {
+            var e = document.createElementNS(NS, tag);
+            Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+            if (text !== undefined) { e.textContent = text; }
+            return e;
+          }
+          svg.appendChild(svgEl("text", { x: xL, y: 24, "text-anchor": "end", "class": "head" }, "All rows"));
+          svg.appendChild(svgEl("text", { x: xR, y: 24, "text-anchor": "start", "class": "head" }, "Valid prices"));
+          var byRankAll = q3.slice().sort(function (a, b) { return a.rankAll - b.rankAll; });
+          byRankAll.forEach(function (c) {
+            var changed = c.rankAll !== c.rankValid;
+            svg.appendChild(svgEl("line", {
+              x1: xL + 6, y1: y(c.rankAll), x2: xR - 6, y2: y(c.rankValid),
+              "class": "line" + (changed ? " changed" : "")
+            }));
+            svg.appendChild(svgEl("circle", { cx: xL, cy: y(c.rankAll), r: 3.5, "class": "dot" }));
+            svg.appendChild(svgEl("circle", { cx: xR, cy: y(c.rankValid), r: 3.5, "class": "dot" }));
+            svg.appendChild(svgEl("text", { x: xL - 10, y: y(c.rankAll) + 4, "text-anchor": "end" }, c.rankAll + "  " + c.label));
+            svg.appendChild(svgEl("text", { x: xR + 10, y: y(c.rankValid) + 4, "text-anchor": "start" }, c.rankValid + "  " + c.label));
+          });
+          svg.setAttribute("viewBox", "0 0 600 " + (top + n * rowH + 10));
+
+          // Table
+          var tb = $("q3-table");
+          q3.slice().sort(function (a, b) { return a.rankAll - b.rankAll; }).forEach(function (c) {
+            var tr = document.createElement("tr");
+            tr.appendChild(el("td", c.label));
+            tr.appendChild(el("td", String(c.rankAll), "num"));
+            tr.appendChild(el("td", money.format(c.meanAll), "num"));
+            tr.appendChild(el("td", String(c.rankValid), "num"));
+            tr.appendChild(el("td", money.format(c.meanValid), "num"));
+            var change = c.rankAll === c.rankValid ? "No change"
+              : (c.rankValid > c.rankAll ? "Down " : "Up ") + Math.abs(c.rankValid - c.rankAll);
+            tr.appendChild(el("td", change, "num"));
+            tb.appendChild(tr);
+          });
+
+          $("intro").textContent = "Answers to the questions below, computed from the dataset. " +
             count.format(totalRows) + " sales are in the file. Every number on this page is computed from " +
             "data/college_town_home_sales.csv when the page loads.";
         })
