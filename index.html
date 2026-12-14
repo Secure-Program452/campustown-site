@@ -198,6 +198,11 @@
     .bars .bar.top { background: var(--accent); }
     .bars .bar.mean.top { background: var(--accent); }
     .bars .value.top { color: var(--accent); font-weight: 700; }
+    /* Dot plot (Q1, Q5): one dot per row on a thin baseline from zero */
+    .dotplot .track { position: relative; height: 1.1rem; }
+    .dotplot .track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); opacity: 0.35; }
+    .dotplot .dot { position: absolute; top: 50%; width: 0.8rem; height: 0.8rem; margin: -0.4rem 0 0 -0.4rem; border-radius: 50%; background: var(--bar); }
+    .dotplot .dot.top { background: var(--accent); }
     .bars li.group-item { grid-template-columns: minmax(7.5rem, 11rem) 1fr; align-items: start; }
     .bars .group { display: grid; gap: 3px; }
     .bars .row { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: center; }
@@ -405,9 +410,9 @@
       <p class="method">Method: only valid prices are used, meaning sale prices from $10,000 to $5,000,000 inclusive. Each city's median is taken from its valid sales.</p>
       <div class="card" aria-labelledby="q1-chart-title">
         <h3 id="q1-chart-title">Median sale price by city</h3>
-        <p class="sub">Valid prices only. Sorted from highest to lowest median.</p>
+        <p class="sub">Valid prices only. Each dot is one city, sorted from highest to lowest median.</p>
         <div class="axis-head" aria-hidden="true"><span>City</span><span>Median sale price (dollars)</span><span></span></div>
-        <ul class="bars" id="q1-chart"></ul>
+        <ul class="bars dotplot" id="q1-chart"></ul>
       </div>
     </section>
 
@@ -514,9 +519,9 @@
       <p class="method">Method: valid prices only, meaning sale prices from $10,000 to $5,000,000 inclusive, and only rows with both a list_date and a contract_date. Days on market = contract_date − list_date, in days. Each campus area's median is taken from those days.</p>
       <div class="card" aria-labelledby="q5-chart-title">
         <h3 id="q5-chart-title">Median days on market by campus area</h3>
-        <p class="sub">Sorted from slowest (highest median) to fastest (lowest median).</p>
+        <p class="sub">Each dot is one campus area, sorted from slowest (highest median) to fastest (lowest median).</p>
         <div class="axis-head" aria-hidden="true"><span>Campus area</span><span>Median days on market</span><span></span></div>
-        <ul class="bars" id="q5-chart"></ul>
+        <ul class="bars dotplot" id="q5-chart"></ul>
         <div class="table-scroll">
           <table>
             <thead>
@@ -871,7 +876,7 @@
       <p>Each campus area and city is placed at the median latitude and longitude of its own sales. These are not official campus or city coordinates. The map uses Leaflet and OpenStreetMap tiles.</p>
 
       <h3>Chart types in Q1 to Q10</h3>
-      <p>Horizontal bar charts (Q1, Q5, Q6, Q7, Q8); a scatter plot (Q2); a slope chart (Q3); a dumbbell chart (Q4); and column charts (Q9 by month, Q10 by distance band). That is five chart types across the ten questions.</p>
+      <p>Dot plots (Q1 and Q5); horizontal bar charts (Q6, Q7 and Q8); a scatter plot (Q2); a slope chart (Q3); a dumbbell chart (Q4); and column charts (Q9 by month, Q10 by distance band). That is six chart types across the ten questions.</p>
     </section>
   </main>
 
@@ -1103,8 +1108,8 @@
             var track = document.createElement("span");
             track.className = "track";
             var bar = document.createElement("span");
-            bar.className = "bar solid";
-            bar.style.width = (c.median / maxMedian * 100).toFixed(2) + "%";
+            bar.className = "dot";
+            bar.style.left = (c.median / maxMedian * 100).toFixed(2) + "%";
             bar.setAttribute("role", "img");
             bar.setAttribute("aria-label", c.label + ": median " + moneyCents.format(c.median) + " from " + count.format(c.n) + " valid sales");
             track.appendChild(bar);
@@ -1377,8 +1382,8 @@
             var track = document.createElement("span");
             track.className = "track";
             var bar = document.createElement("span");
-            bar.className = "bar solid";
-            bar.style.width = (c.median / slowMax * 100).toFixed(2) + "%";
+            bar.className = "dot";
+            bar.style.left = (c.median / slowMax * 100).toFixed(2) + "%";
             bar.setAttribute("role", "img");
             bar.setAttribute("aria-label", c.label + ": median " + c.median.toFixed(1) + " days");
             track.appendChild(bar);
@@ -2103,8 +2108,8 @@
           });
 
           // Top result in each chart takes the accent (Q3 is a rank chart with no single top result).
-          markTop(c1, ".bar");
-          markTop(qb, ".bar");
+          markTop(c1, ".dot");
+          markTop(qb, ".dot");
           markTop(q6c, ".bar");
 
           labelTables();
